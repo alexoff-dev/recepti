@@ -217,10 +217,11 @@ function viewGI() {
   m.innerHTML = `<div class="list-head"><h1>Гликемичен индекс</h1><span class="muted">${S.gi.length} продукта</span></div>
     <div class="legend"><span><span class="gi-badge gi-low">≤55</span> нисък</span><span><span class="gi-badge gi-mid">56–69</span> среден</span><span><span class="gi-badge gi-high">≥70</span> висок</span>
     <span>ГН (гликемичен товар) на порция: ≤10 нисък, 11–19 среден, ≥20 висок</span></div>
+    <p class="muted" style="font-size:.85em">Стойностите са проверени спрямо международните таблици (Atkinson и сътр., Diabetes Care 2008 и AJCN 2021) и базата на Университета в Сидни. Поправените и добавените са отбелязани в колоната „Бележка“. ГИ варира според сорта, зрелостта и начина на приготвяне.</p>
     <div class="gi-tools"><input id="giq" type="search" placeholder="Търси продукт…" value="${esc(st.q)}">
       <select id="gig"><option value="">Всички групи</option>${groups.map(g => `<option ${g === st.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
     <div style="overflow-x:auto"><table class="gi"><thead><tr>
-      <th data-s="name">Продукт</th><th data-s="gi">ГИ</th><th data-s="gl">ГН / порция</th><th data-s="carbs">Въглехидрати г/100 г</th><th data-s="group">Група</th><th>Бележка / източник</th>
+      <th data-s="name">Продукт</th><th data-s="gi">ГИ</th><th data-s="gl">ГН / порция</th><th data-s="carbs_serving">Въглехидрати / порция</th><th data-s="group">Група</th><th>Бележка / източник</th>
     </tr></thead><tbody></tbody></table></div>`;
   const draw = () => {
     const w = norm(st.q);
@@ -234,7 +235,7 @@ function viewGI() {
       <td><strong>${esc(g.name)}</strong>${g.alt ? `<br><span class="muted">${esc(g.alt)}</span>` : ''}</td>
       <td><span class="gi-badge ${giClass(g.gi)}">${g.gi ?? '—'}</span>${g.range ? ` <span class="muted">(${esc(g.range)})</span>` : ''}</td>
       <td>${g.gl ?? '—'}${g.serving ? ` <span class="muted">/ ${esc(g.serving)}</span>` : ''}</td>
-      <td>${g.carbs ?? '—'}</td><td>${esc(g.group || '')}</td>
+      <td>${g.carbs_serving != null ? g.carbs_serving + ' г' : '—'}</td><td>${esc(g.group || '')}</td>
       <td class="muted">${esc(g.note || '')}${g.source ? `${g.note ? '<br>' : ''}${esc(g.source)}` : ''}</td></tr>`).join('');
   };
   draw();

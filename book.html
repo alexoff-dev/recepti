@@ -118,9 +118,9 @@ const giC = v => v == null ? '' : v <= 55 ? 'low' : v <= 69 ? 'mid' : 'high';
   if (opts.gi && gi.length) {
     h += `<section class="gi-sec" id="gi"><h2 class="sans">Таблица за гликемичен индекс</h2>
       <p class="sans" style="font-size:9pt">ГИ: <span class="g low">≤55</span> нисък · <span class="g mid">56–69</span> среден · <span class="g high">≥70</span> висок. ГН = гликемичен товар на порция.</p>
-      <table class="gi"><thead><tr><th>Продукт</th><th>ГИ</th><th>ГН / порция</th><th>Въгл. г/100 г</th><th>Група</th></tr></thead><tbody>
+      <table class="gi"><thead><tr><th>Продукт</th><th>ГИ</th><th>ГН / порция</th><th>Въгл. / порция</th><th>Група</th></tr></thead><tbody>
       ${[...gi].sort((a, b) => (a.group || '').localeCompare(b.group || '', 'bg') || a.name.localeCompare(b.name, 'bg')).map(g =>
-        `<tr><td>${esc(g.name)}</td><td><span class="g ${giC(g.gi)}">${g.gi ?? '—'}</span></td><td>${g.gl ?? '—'}${g.serving ? ' / ' + esc(g.serving) : ''}</td><td>${g.carbs ?? '—'}</td><td>${esc(g.group || '')}</td></tr>`).join('')}
+        `<tr><td>${esc(g.name)}</td><td><span class="g ${giC(g.gi)}">${g.gi ?? '—'}</span></td><td>${g.gl ?? '—'}${g.serving ? ' / ' + esc(g.serving) : ''}</td><td>${g.carbs_serving != null ? g.carbs_serving + ' г' : '—'}</td><td>${esc(g.group || '')}</td></tr>`).join('')}
       </tbody></table></section>`;
   }
   document.getElementById('book').innerHTML = h;
