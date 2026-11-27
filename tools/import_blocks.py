@@ -185,6 +185,8 @@ def parse_segment(title, blocks):
     return dict(ingredients=ing, steps=steps, notes='\n'.join(notes[:12]), intro=' '.join(intro)[:600], images=imgs, nutr=nutr)
 
 
+# в тези файлове (копирани от сайтове) снимката стои преди заглавието
+CARRY_DOCS = {'temp', 'tahanovi-biskviti', 'burgeri-bbq', 'bbq'}
 TOC_RE = re.compile(r'^(TOC\d|TOCHeading)$')
 
 
@@ -207,13 +209,14 @@ def segment(doc, blocks):
             if b['t'] == 'p' and is_title_candidate({**b, 'x': x}, doc):
                 # снимките точно преди заглавието (без текст между тях) отиват към новата рецепта,
                 # ако предишната вече има снимка
+                # снимките точно преди заглавието отиват към новата рецепта, освен ако
+                # новата рецепта има свои снимки веднага след заглавието
                 carry = []
-                while cur and cur[-1]['t'] == 'img':
-                    carry.insert(0, cur.pop())
+                img_after = any(nb['t'] == 'img' and not nb.get('skip') for nb in blocks[i + 1:i + 4])
+                if not img_after:
+                    while cur and cur[-1]['t'] == 'img':
+                        carry.insert(0, cur.pop())
                 if cur_title is not None:
-                    prev_has_img = any(c['t'] == 'img' and not c.get('skip') for c in cur)
-                    if not prev_has_img and carry:
-                        cur.extend(carry); carry = []
                     out.append((cur_sec, cur_title, cur))
                 cur_title, cur_sec, cur = x, section, carry
                 continue
@@ -449,6 +452,8 @@ def main(blocks_dir, out_path):
                 stats['skipped_' + doc] += 1
                 continue
             t = tidy_title(title)
+            if re.search(r'\b\d+\s?(l|л|мл|ml)$|^етеричн|трябва да е|^гръцки студено пресован', t.lower()):
+                stats['junk_title'] += 1; continue
             text = ' '.join(i for g in parsed['ingredients'] for i in g['items'])
             cat, sub = categorize(doc, section, t, text + ' ' + t)
             if cat == 'Статии': cat = 'Напитки' if re.search(r'вода|чай|напитк', t.lower()) else 'Основни ястия'
