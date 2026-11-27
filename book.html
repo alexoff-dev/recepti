@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Книга с рецепти – печат</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm;
+    @bottom-center { content: counter(page); font: 9pt "Segoe UI", Arial, sans-serif; color: #777; } }
+  @page :first { @bottom-center { content: none; } }
+  @page cover { margin: 0; @bottom-center { content: none; } }
+  html { font-family: Georgia, "Times New Roman", serif; color: #222; font-size: 10.5pt; line-height: 1.45; }
+  body { margin: 0; }
+  h1, h2, h3, h4, .sans { font-family: "Segoe UI", Arial, sans-serif; }
+  .cover { page: cover; height: 297mm; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; background: #3f6b4f; color: #fff; break-after: page; padding: 0 20mm; box-sizing: border-box; }
+  .cover h1 { font-size: 40pt; margin: 0 0 8mm; line-height: 1.1; }
+  .cover p { font-size: 15pt; margin: 0; opacity: .9; }
+  .cover .img { width: 120mm; height: 90mm; background: center/cover; border-radius: 6mm; margin-bottom: 14mm; border: 2mm solid rgba(255,255,255,.25); }
+  .toc { }
+  .toc h2 { font-size: 20pt; margin: 0 0 6mm; }
+  .toc ul { list-style: none; padding: 0; margin: 0; }
+  .toc li { margin: 1.2mm 0; }
+  .toc li.ch { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; margin-top: 4mm; color: #3f6b4f; }
+  .toc li a { color: inherit; text-decoration: none; display: block; }
+  .toc li a::after { content: target-counter(attr(href), page); float: right; }
+  .chapter { break-before: page; display: flex; align-items: center; justify-content: center; height: 230mm; }
+  .chapter h2 { font-size: 34pt; color: #3f6b4f; border-bottom: 1mm solid #3f6b4f; padding-bottom: 4mm; }
+  .recipe { break-before: page; }
+  .recipe h3 { font-size: 20pt; margin: 0 0 2mm; color: #2c4a37; line-height: 1.15; }
+  .recipe .meta { font: 9pt "Segoe UI", Arial, sans-serif; color: #777; margin-bottom: 4mm; }
+  .recipe .hero { width: 100%; max-height: 95mm; object-fit: cover; border-radius: 3mm; margin-bottom: 5mm; }
+  .cols { display: grid; grid-template-columns: 60mm 1fr; gap: 7mm; }
+  .ing { background: #eef3ef; padding: 4mm 5mm; border-radius: 3mm; align-self: start; }
+  .ing h4, .steps h4 { font-size: 11pt; margin: 0 0 2mm; color: #3f6b4f; }
+  .ing h5, .steps h5 { font: 600 9.5pt "Segoe UI", Arial, sans-serif; margin: 3mm 0 1mm; }
+  .ing ul { margin: 0; padding-left: 4mm; font-size: 9.5pt; }
+  .ing li { margin: .8mm 0; }
+  .steps ol { margin: 0; padding-left: 5mm; }
+  .steps li { margin: 1.6mm 0; }
+  .notes { margin-top: 5mm; padding: 3mm 5mm; border-left: 1mm solid #3f6b4f; background: #f6f6f2; font-size: 9.5pt; }
+  .extra { display: flex; gap: 3mm; margin-top: 5mm; }
+  .extra img { width: 40mm; height: 30mm; object-fit: cover; border-radius: 2mm; }
+  table.gi { width: 100%; border-collapse: collapse; font: 8.5pt "Segoe UI", Arial, sans-serif; }
+  table.gi th, table.gi td { border-bottom: .2mm solid #ddd; padding: 1mm 2mm; text-align: left; }
+  table.gi th { background: #eef3ef; }
+  table.gi thead { display: table-header-group; }
+  .g { display: inline-block; min-width: 8mm; text-align: center; color: #fff; border-radius: 1mm; }
+  .low { background: #2f7d4a } .mid { background: #c08a12 } .high { background: #b23a2e }
+  .gi-sec { break-before: page; }
+</style>
+<script>window.PagedConfig = { auto: false };</script>
+<script src="js/vendor/paged.polyfill.min.js"></script>
+</head>
+<body>
+<div id="book"><p id="status" style="font:16px 'Segoe UI',Arial,sans-serif">Подготвяне на книгата…</p></div>
+<script>
+const ORDER = ['Закуски','Предястия и разядки','Салати','Супи','Основни ястия','Тестени и хляб','Десерти','Сосове, дресинги и подправки','Напитки','Статии'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const groups = (gs, tag, h) => (gs || []).map(g => `${g.group ? `<${h}>${esc(g.group)}</${h}>` : ''}<${tag}>${g.items.map(i => `<li>${esc(i)}</li>`).join('')}</${tag}>`).join('');
+const giC = v => v == null ? '' : v <= 55 ? 'low' : v <= 69 ? 'mid' : 'high';
+
+(async () => {
+  const [recipes, gi] = await Promise.all([
+    fetch('data/recipes.json').then(r => r.json()), fetch('data/gi.json').then(r => r.json()).catch(() => [])]);
+  const byId = new Map(recipes.map(r => [r.id, r]));
+  const urlIds = new URLSearchParams(location.search).get('ids');
+  const single = !!urlIds;
+  const ids = urlIds ? urlIds.split(',') : ls('recepti.book', []);
+  const opts = single ? { group: false, gi: false } : ls('recepti.bookopts', { title: 'Моите рецепти', group: true });
+  let list = ids.map(id => byId.get(id)).filter(Boolean);
+  if (!list.length) { document.getElementById('status').textContent = 'Няма избрани рецепти.'; return; }
+
+  let chapters;
+  if (opts.group) {
+    const m = new Map();
+    for (const r of list) { const c = r.category || 'Други'; if (!m.has(c)) m.set(c, []); m.get(c).push(r); }
+    chapters = [...m.entries()].sort((a, b) => ((ORDER.indexOf(a[0]) + 1 || 99) - (ORDER.indexOf(b[0]) + 1 || 99)));
+  } else chapters = [[null, list]];
+
+  let h = '';
+  if (!single) {
+    const coverImg = list.find(r => r.images?.length)?.images[0];
+    h += `<section class="cover">${coverImg ? `<div class="img" style="background-image:url('${esc(coverImg)}')"></div>` : ''}
+      <h1>${esc(opts.title || 'Моите рецепти')}</h1>${opts.subtitle ? `<p>${esc(opts.subtitle)}</p>` : ''}
+      <p style="margin-top:10mm;font-size:11pt">${list.length} рецепти</p></section>`;
+    h += `<section class="toc"><h2>Съдържание</h2><ul>`;
+    chapters.forEach(([c, rs], ci) => {
+      if (c) h += `<li class="ch"><a href="${chapters.length > 1 ? '#ch' + ci : '#r-' + esc(rs[0].id)}">${esc(c)}</a></li>`;
+      rs.forEach(r => h += `<li><a href="#r-${esc(r.id)}">${esc(r.title)}</a></li>`);
+    });
+    if (opts.gi && gi.length) h += `<li class="ch"><a href="#gi">Таблица за гликемичен индекс</a></li>`;
+    h += `</ul></section>`;
+  }
+  chapters.forEach(([c, rs], ci) => {
+    if (c && chapters.length > 1) h += `<section class="chapter" id="ch${ci}"><h2>${esc(c)}</h2></section>`;
+    for (const r of rs) {
+      const imgs = r.images || [];
+      h += `<article class="recipe" id="r-${esc(r.id)}">
+        <h3>${esc(r.title)}</h3>
+        <div class="meta">${[r.subcategory, r.servings, r.time, (r.tags || []).join(', ')].filter(Boolean).map(esc).join(' · ')}</div>
+        ${imgs[0] ? `<img class="hero" src="${esc(imgs[0])}" alt="">` : ''}
+        <div class="cols">
+          <div class="ing"><h4>Продукти</h4>${groups(r.ingredients, 'ul', 'h5')}</div>
+          <div class="steps"><h4>Приготвяне</h4>${groups(r.steps, 'ol', 'h5')}</div>
+        </div>
+        ${r.notes ? `<div class="notes">${esc(r.notes).replace(/\n/g, '<br>')}</div>` : ''}
+        ${imgs.length > 1 ? `<div class="extra">${imgs.slice(1, 5).map(s => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''}
+      </article>`;
+    }
+  });
+  if (opts.gi && gi.length) {
+    h += `<section class="gi-sec" id="gi"><h2 class="sans">Таблица за гликемичен индекс</h2>
+      <p class="sans" style="font-size:9pt">ГИ: <span class="g low">≤55</span> нисък · <span class="g mid">56–69</span> среден · <span class="g high">≥70</span> висок. ГН = гликемичен товар на порция.</p>
+      <table class="gi"><thead><tr><th>Продукт</th><th>ГИ</th><th>ГН / порция</th><th>Въгл. г/100 г</th><th>Група</th></tr></thead><tbody>
+      ${[...gi].sort((a, b) => (a.group || '').localeCompare(b.group || '', 'bg') || a.name.localeCompare(b.name, 'bg')).map(g =>
+        `<tr><td>${esc(g.name)}</td><td><span class="g ${giC(g.gi)}">${g.gi ?? '—'}</span></td><td>${g.gl ?? '—'}${g.serving ? ' / ' + esc(g.serving) : ''}</td><td>${g.carbs ?? '—'}</td><td>${esc(g.group || '')}</td></tr>`).join('')}
+      </tbody></table></section>`;
+  }
+  document.getElementById('book').innerHTML = h;
+  document.title = single ? list[0].title : (opts.title || 'Моите рецепти');
+  // изчакай снимките, после разпредели на страници
+  await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
+  if (window.PagedPolyfill) await window.PagedPolyfill.preview();
+  // стил за преглед на екрана (добавя се след разпределянето, за да не влияе на печата)
+  const st = document.createElement('style');
+  st.textContent = `@media screen {
+    body { background: #888; }
+    .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0; }
+    .pagedjs_page { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); } }`;
+  document.head.appendChild(st);
+  const tb = document.createElement('button');
+  tb.textContent = '🖨 Запиши като PDF'; tb.onclick = () => window.print();
+  window.addEventListener('beforeprint', () => tb.style.visibility = 'hidden');
+  window.addEventListener('afterprint', () => tb.style.visibility = '');
+  tb.style.cssText = "position:fixed;top:10px;right:10px;z-index:99;padding:10px 16px;border-radius:8px;border:0;background:#3f6b4f;color:#fff;font:14px 'Segoe UI',Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+  document.body.appendChild(tb);
+})();
+</script>
+</body>
+</html>

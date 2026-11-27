@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Книга с рецепти</title>
+<meta name="theme-color" content="#3f6b4f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥗</text></svg>">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn only-mobile" id="menuBtn" aria-label="Меню">☰</button>
+  <a href="#/" class="brand">🥗 Книга с рецепти</a>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Търси рецепта или продукт…" autocomplete="off">
+  </div>
+  <nav class="top-links">
+    <a href="#/gi">Гликемичен индекс</a>
+    <a href="#/book" class="book-link">Моята книга <span id="bookCount" class="pill">0</span></a>
+    <a href="#/add" class="btn btn-primary">+ Рецепта</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"></aside>
+  <main id="main" class="main"><p class="muted">Зареждане…</p></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="js/github.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
