@@ -185,6 +185,7 @@ function viewRecipe(id) {
     ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((s, i) => `<img src="${esc(s)}" data-i="${i}" class="${i ? '' : 'on'}" loading="lazy" alt="">`).join('')}</div>` : ''}
     ${r.intro ? `<p>${esc(r.intro)}</p>` : ''}
     ${recipeBody(r)}
+    ${ninjaHTML(r.ninja)}
     ${r.variants?.length ? `<div class="variants"><h3>Други варианти (${r.variants.length})</h3>
       ${r.variants.map(v => `<details><summary>${esc(v.title || r.title)}${v.source ? ` <span class="muted">· ${esc(v.source)}</span>` : ''}</summary>
         ${v.images?.length ? `<div class="thumbs">${v.images.map(s => `<img src="${esc(s)}" loading="lazy" alt="">`).join('')}</div>` : ''}
@@ -195,6 +196,15 @@ function viewRecipe(id) {
   document.querySelectorAll('.recipe > .thumbs img').forEach(t => t.onclick = () => {
     $('#heroImg').src = t.src; document.querySelectorAll('.recipe > .thumbs img').forEach(x => x.classList.toggle('on', x === t));
   });
+}
+
+function ninjaHTML(n) {
+  if (!n || !(n.steps?.length || n.program)) return '';
+  const facts = [['Програма', n.program], ['Температура', n.temp], ['Време', n.time], ['Налягане', n.pressure], ['Аксесоар', n.accessory]].filter(x => x[1]);
+  return `<section class="ninja"><h3>🥘 Вариант за Ninja Foodi</h3>
+    ${facts.length ? `<div class="chips">${facts.map(([k, v]) => `<span class="chip"><strong>${k}:</strong> ${esc(v)}</span>`).join('')}</div>` : ''}
+    ${n.steps?.length ? `<ol>${n.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+    ${n.notes ? `<p class="muted">${esc(n.notes)}</p>` : ''}</section>`;
 }
 
 /* ---------- glycemic index ---------- */
@@ -323,6 +333,17 @@ function viewEdit(id) {
       <label>Продукти <span class="hint">по един на ред; група започва с „## “, напр. „## За крема“</span><textarea name="ingredients">${esc(groupsToText(r?.ingredients))}</textarea></label>
       <label>Приготвяне <span class="hint">по една стъпка на ред; групи с „## “</span><textarea name="steps" style="min-height:200px">${esc(groupsToText(r?.steps))}</textarea></label>
       <label>Бележки и съвети<textarea name="notes" style="min-height:80px">${esc(r?.notes)}</textarea></label>
+      <details class="panel" ${r?.ninja ? 'open' : ''}><summary><strong>🥘 Вариант за Ninja Foodi</strong> <span class="hint">(по желание)</span></summary>
+        <div class="form" style="margin-top:10px">
+        <div class="row2"><label>Програма<input name="n_program" list="nprog" value="${esc(r?.ninja?.program)}" placeholder="Air Crisp, Pressure, Bake/Roast…">
+          <datalist id="nprog"><option>Pressure</option><option>Air Crisp</option><option>Bake/Roast</option><option>Steam</option><option>Slow Cook</option><option>Sear/Sauté</option><option>Grill</option><option>Dehydrate</option><option>Pressure + Air Crisp (TenderCrisp)</option></datalist></label>
+        <label>Температура<input name="n_temp" value="${esc(r?.ninja?.temp)}" placeholder="напр. 180 °C"></label></div>
+        <div class="row2"><label>Време<input name="n_time" value="${esc(r?.ninja?.time)}" placeholder="напр. 25 мин"></label>
+        <label>Аксесоар<input name="n_accessory" value="${esc(r?.ninja?.accessory)}" placeholder="кошница, решетка, тава…"></label></div>
+        <label>Налягане / освобождаване<input name="n_pressure" value="${esc(r?.ninja?.pressure)}" placeholder="High, естествено освобождаване 10 мин"></label>
+        <label>Стъпки<textarea name="n_steps" style="min-height:100px">${esc((r?.ninja?.steps || []).join('\n'))}</textarea></label>
+        <label>Бележка<input name="n_notes" value="${esc(r?.ninja?.notes)}"></label>
+        </div></details>
       <label>Снимки<input type="file" id="imgs" accept="image/*" multiple></label>
       <div class="preview-imgs" id="prev">${(r?.images || []).map(s => `<img src="${esc(s)}" alt="">`).join('')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -365,6 +386,13 @@ function viewEdit(id) {
       tags: fd.get('tags').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
       ingredients: textToGroups(fd.get('ingredients')), steps: textToGroups(fd.get('steps')), notes: fd.get('notes').trim(),
     };
+    const ninja = { program: fd.get('n_program').trim(), temp: fd.get('n_temp').trim(), time: fd.get('n_time').trim(),
+      accessory: fd.get('n_accessory').trim(), pressure: fd.get('n_pressure').trim(),
+      steps: fd.get('n_steps').split('\n').map(x => x.trim().replace(/^\d+[.)]\s*/, '')).filter(Boolean), notes: fd.get('n_notes').trim() };
+    if (ninja.program || ninja.steps.length) {
+      rec.ninja = ninja;
+      if (!rec.tags.includes('ninja foodi')) rec.tags.push('ninja foodi');
+    } else { delete rec.ninja; rec.tags = rec.tags.filter(t => t !== 'ninja foodi'); }
     delete rec._search;
     try {
       const savedId = await persist((list, files) => {

@@ -38,6 +38,9 @@
   .steps ol { margin: 0; padding-left: 5mm; }
   .steps li { margin: 1.6mm 0; }
   .notes { margin-top: 5mm; padding: 3mm 5mm; border-left: 1mm solid #3f6b4f; background: #f6f6f2; font-size: 9.5pt; }
+  .ninja { margin-top: 5mm; border: .4mm solid #3f6b4f; border-radius: 3mm; padding: 3mm 5mm; font-size: 9.5pt; break-inside: avoid; }
+  .ninja h4 { font-size: 11pt; margin: 0 0 1mm; color: #3f6b4f; }
+  .ninja ol { margin: 1mm 0 0; padding-left: 5mm; }
   .extra { display: flex; gap: 3mm; margin-top: 5mm; }
   .extra img { width: 40mm; height: 30mm; object-fit: cover; border-radius: 2mm; }
   table.gi { width: 100%; border-collapse: collapse; font: 8.5pt "Segoe UI", Arial, sans-serif; }
@@ -104,6 +107,9 @@ const giC = v => v == null ? '' : v <= 55 ? 'low' : v <= 69 ? 'mid' : 'high';
           <div class="ing"><h4>Продукти</h4>${groups(r.ingredients, 'ul', 'h5')}</div>
           <div class="steps"><h4>Приготвяне</h4>${groups(r.steps, 'ol', 'h5')}</div>
         </div>
+        ${r.ninja && (r.ninja.steps?.length || r.ninja.program) ? `<div class="ninja"><h4>Вариант за Ninja Foodi</h4>
+          <div class="meta">${[r.ninja.program, r.ninja.temp, r.ninja.time, r.ninja.pressure, r.ninja.accessory].filter(Boolean).map(esc).join(' · ')}</div>
+          ${r.ninja.steps?.length ? `<ol>${r.ninja.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${r.ninja.notes ? `<p>${esc(r.ninja.notes)}</p>` : ''}</div>` : ''}
         ${r.notes ? `<div class="notes">${esc(r.notes).replace(/\n/g, '<br>')}</div>` : ''}
         ${imgs.length > 1 ? `<div class="extra">${imgs.slice(1, 5).map(s => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''}
       </article>`;
