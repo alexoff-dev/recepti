@@ -36,3 +36,9 @@ Read-only export of the Word/PDF recipe files from `G:\My Drive\_Personal Info\R
 | french-desserts | French Desserts.pdf | English |
 | pasta-vol1 | Pasta_vol1_Recipes.pdf | English |
 | pink-yellow-desserts | Pink and Yellow Desserts Food Magazine.pdf | English magazine |
+| novi-recepti | Novi Recepti.docx | ~1 760 paragraphs, 14 tables; no paragraph styles (all `s` empty) |
+| christmas-cookbook | Christmas-Cookbook-by-Healthylicious.pdf | 84 pages, Bulgarian; photos in `images/christmas-cookbook/p<page>_<n>.jpg` (≥ 300 px, repeated images only once; 818×127 strips = vitamin/mineral infographics) |
+| artisan-bread | Artisan Bread.pdf | 10 pages, Bulgarian |
+| banitza | Banitza.pdf | 3 pages, Bulgarian |
+| bulgarski-kod | Българският код за вкусно.pdf | 179 pages, Bulgarian |
+| kw2020-week3 | KW2020_week3.pdf | 8 pages, Bulgarian |
