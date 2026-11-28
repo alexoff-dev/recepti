@@ -226,8 +226,10 @@ function nutritionHTML(n) {
   return `<div class="nutri"><h3>Хранителни стойности <span class="muted">(ориентировъчно)</span></h3>
     <table><thead><tr><th></th><th>${head}</th><th>общо (≈${fmt(n.total.weight)} г)</th></tr></thead><tbody>
     ${NUT_ROWS.map(([k, l, u]) => `<tr><td>${l}</td><td>${fmt(part[k])} ${u}</td><td>${fmt(n.total[k])} ${u}</td></tr>`).join('')}
+    ${n.gi != null ? `<tr class="gi-row"><td>Гликемичен индекс (ГИ)</td><td colspan="2"><span class="gi-badge ${giClass(n.gi)}">${n.gi} · ${giWord(n.gi)}</span></td></tr>` : ''}
+    ${part.gl != null ? `<tr><td>Гликемичен товар (ГН)</td><td><span class="gi-badge ${glClass(part.gl, !!n.per_serving)}">${fmt(part.gl)}</span></td><td>${fmt(n.gl_total)}</td></tr>` : ''}
     </tbody></table>
-    <p class="hint">Изчислено от продуктите и количествата по данни на USDA. Подсладители като еритритол не се броят към нетните въглехидрати.${n.unknown?.length ? ` Не са включени: ${n.unknown.map(esc).join('; ')}.` : ''}</p></div>`;
+    <p class="hint">Изчислено от продуктите и количествата по данни на USDA. ГИ на ястието е среднопретеглен по усвоимите въглехидрати на продуктите (Atkinson 2021, Sydney GI database). Мазнините, белтъчините и фибрите обикновено го понижават още, а при малко въглехидрати по-показателен е гликемичният товар (ГН ≤ 10 нисък, 11–19 среден, ≥ 20 висок на порция). Подсладители като еритритол не се броят към нетните въглехидрати.${n.unknown?.length ? ` Не са включени: ${n.unknown.map(esc).join('; ')}.` : ''}</p></div>`;
 }
 function ninjaHTML(n) {
   if (!n || !(n.steps?.length || n.program)) return '';
@@ -239,6 +241,8 @@ function ninjaHTML(n) {
 }
 
 /* ---------- glycemic index ---------- */
+function giWord(v) { return v <= 55 ? 'нисък' : v <= 69 ? 'среден' : 'висок'; }
+function glClass(v, perServing) { const [lo, hi] = perServing ? [10, 19] : [5, 10]; return v <= lo ? 'gi-low' : v <= hi ? 'gi-mid' : 'gi-high'; }
 function giClass(v) { return v == null ? '' : v <= 55 ? 'gi-low' : v <= 69 ? 'gi-mid' : 'gi-high'; }
 function viewGI() {
   renderSidebar();

@@ -68,7 +68,8 @@ function nutri(n) {
   const cols = [['kcal', 'kcal'], ['protein', 'Белт.'], ['fat', 'Мазн.'], ['carbs', 'Въгл.'], ['fiber', 'Фибри'], ['net_carbs', 'Нетни въгл.']];
   return `<div class="nutri"><table><tr><th>Ориентировъчно</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr>
     <tr><th>${n.per_serving ? 'на порция' : 'на 100 г'}</th>${cols.map(c => `<td>${f(p[c[0]])}</td>`).join('')}</tr>
-    <tr><th>общо</th>${cols.map(c => `<td>${f(n.total[c[0]])}</td>`).join('')}</tr></table></div>`;
+    <tr><th>общо</th>${cols.map(c => `<td>${f(n.total[c[0]])}</td>`).join('')}</tr></table>
+    ${n.gi != null ? `<div>Гликемичен индекс ≈ ${n.gi}${p.gl != null ? ` · гликемичен товар ${f(p.gl)} ${n.per_serving ? 'на порция' : 'на 100 г'}` : ''}</div>` : ''}</div>`;
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
