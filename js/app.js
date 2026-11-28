@@ -10,7 +10,7 @@ const PAGE = 60;
 const S = {
   recipes: [], byId: new Map(), gi: [], config: {}, products: [],
   q: '', tags: new Set(), shown: PAGE, giF: new Set(), glF: new Set(),
-  book: loadJSON('recepti.book', []),
+  book: loadJSON('recepti.book', []), fav: loadJSON('recepti.fav', []), favOnly: false,
 };
 
 function loadJSON(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
@@ -85,12 +85,18 @@ function toggleBook(id) {
   S.book = inBook(id) ? S.book.filter(x => x !== id) : [...S.book, id];
   saveJSON('recepti.book', S.book); updateBookCount();
 }
+function isFav(id) { return S.fav.includes(id); }
+function toggleFav(id) {
+  S.fav = isFav(id) ? S.fav.filter(x => x !== id) : [id, ...S.fav]; saveJSON('recepti.fav', S.fav);
+  const n = document.querySelector('#favN'); if (n) n.textContent = S.fav.length;
+}
 function updateBookCount() { $('#bookCount').textContent = S.book.length; }
 
 /* ---------- sidebar ---------- */
 function renderSidebar(cat, sub) {
   const tree = categoryTree();
-  let h = `<a class="cat ${!cat ? 'active' : ''}" href="#/">Всички рецепти <span class="n">${S.recipes.length}</span></a>`;
+  let h = `<a class="cat ${!cat && !S.favOnly ? 'active' : ''}" href="#/">Всички рецепти <span class="n">${S.recipes.length}</span></a>`;
+  h += `<a class="cat ${S.favOnly ? 'active' : ''}" href="#/fav">❤️ Любими <span class="n" id="favN">${S.fav.length}</span></a>`;
   h += '<h4>Категории</h4>';
   for (const [c, node] of tree) {
     h += `<a class="cat ${cat === c && !sub ? 'active' : ''}" href="#/c/${enc(c)}">${CATEGORY_ICON[c] || '🍽️'} ${esc(c)} <span class="n">${node.n}</span></a>`;
@@ -108,7 +114,7 @@ function renderSidebar(cat, sub) {
       h += `<button class="tag ${S.tags.has(t) ? 'on' : ''}" data-tag="${esc(t)}">${esc(t)} <span class="muted">${n}</span></button>`;
     h += '</div>';
   }
-  h += `<h4>Още</h4><a class="cat" href="#/gi">📊 Гликемичен индекс</a><a class="cat" href="#/shops">🛒 Къде да купя</a><a class="cat" href="#/settings">⚙️ Настройки</a>`;
+  h += `<h4>Още</h4><a class="cat" href="#/list">📝 Пазарски списък</a><a class="cat" href="#/gi">📊 Гликемичен индекс</a><a class="cat" href="#/shops">🛒 Къде да купя</a><a class="cat" href="#/settings">⚙️ Настройки и инсталиране</a>`;
   const sb = $('#sidebar'); sb.innerHTML = h;
   sb.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
     const t = b.dataset.tag; S.tags.has(t) ? S.tags.delete(t) : S.tags.add(t); S.shown = PAGE; render();
@@ -130,7 +136,7 @@ const LEVEL_CLS = { low: 'gi-low', mid: 'gi-mid', high: 'gi-high' };
 function filtered(cat, sub) {
   const words = norm(S.q).split(/\s+/).filter(Boolean);
   return S.recipes.filter(r =>
-    (!cat || r.category === cat) && (!sub || r.subcategory === sub) &&
+    (!S.favOnly || S.fav.includes(r.id)) && (!cat || r.category === cat) && (!sub || r.subcategory === sub) &&
     (!S.giF.size || S.giF.has(giLevel(r))) && (!S.glF.size || S.glF.has(glInfo(r)?.level)) &&
     [...S.tags].every(t => (r.tags || []).includes(t)) &&
     words.every(w => r._search.includes(w)));
@@ -139,6 +145,7 @@ function card(r) {
   const i = img(r);
   return `<article class="card">
     <a class="cover ${i ? '' : 'noimg'}" href="#/r/${enc(r.id)}" ${i ? `style="background-image:url('${esc(i)}')"` : ''}>${i ? '' : (CATEGORY_ICON[r.category] || '🍽️')}</a>
+    <button class="fav ${isFav(r.id) ? 'on' : ''}" data-fav="${esc(r.id)}" title="Любима" aria-label="Любима">${isFav(r.id) ? '♥' : '♡'}</button>
     <button class="sel ${inBook(r.id) ? 'on' : ''}" data-book="${esc(r.id)}" title="Добави в моята книга">${inBook(r.id) ? '✓' : '+'}</button>
     <div class="body">
       <a class="title" href="#/r/${enc(r.id)}">${esc(r.title)}</a>
@@ -152,6 +159,11 @@ function giChips(r) {
     (l ? `<span class="chip gi-chip ${LEVEL_CLS[l.level]}" title="Гликемичен товар ${l.ps ? 'на порция' : 'на 100 г'}: ${LEVEL_WORD[l.level]}">ГН ${String(l.v).replace('.', ',')}</span>` : '');
 }
 function bindBookButtons(root) {
+  root.querySelectorAll('[data-fav]').forEach(b => b.onclick = (e) => {
+    e.preventDefault(); toggleFav(b.dataset.fav);
+    const on = isFav(b.dataset.fav); b.classList.toggle('on', on); b.textContent = on ? '♥' : '♡';
+    if (S.favOnly && !on) b.closest('.card')?.remove();
+  });
   root.querySelectorAll('[data-book]').forEach(b => b.onclick = (e) => {
     e.preventDefault(); toggleBook(b.dataset.book);
     const on = inBook(b.dataset.book); b.classList.toggle('on', on); b.textContent = on ? '✓' : '+';
@@ -160,7 +172,7 @@ function bindBookButtons(root) {
 function viewList(cat, sub) {
   renderSidebar(cat, sub);
   const list = filtered(cat, sub);
-  const title = sub || cat || (S.q ? 'Резултати' : 'Всички рецепти');
+  const title = S.favOnly ? 'Любими рецепти' : sub || cat || (S.q ? 'Резултати' : 'Всички рецепти');
   const m = $('#main');
   m.innerHTML = `<div class="list-head"><h1>${esc(title)}</h1>
       <div><span class="muted">${list.length} рецепти</span>
@@ -171,7 +183,7 @@ function viewList(cat, sub) {
       ${S.giF.size || S.glF.size ? '<button class="linkbtn" id="gfClear">изчисти</button>' : ''}
     </div>
     ${list.length ? `<div class="grid">${list.slice(0, S.shown).map(card).join('')}</div>` :
-      `<p class="muted">Няма намерени рецепти.</p>`}
+      `<p class="muted">${S.favOnly && !S.fav.length ? 'Още нямаш любими. Натисни ♡ върху снимката на рецепта или „♡ Любима“ в самата рецепта.' : 'Няма намерени рецепти.'}</p>`}
     ${list.length > S.shown ? `<button class="btn more" id="more">Покажи още (${list.length - S.shown})</button>` : ''}`;
   bindBookButtons(m);
   m.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => {
@@ -261,7 +273,7 @@ function bindScaler(r) {
   const ing = $('#ingList'), fI = $('#scF'), flI = $('#scFl'), pI = $('#scPct');
   let cur = 1;
   const apply = (f, from) => {
-    f = Math.max(0.05, f); cur = f;
+    f = Math.max(0.05, f); cur = f; S.curF = f;
     if (from !== 'f') fI.value = Math.round(f * 100) / 100;
     if (flI && from !== 'fl') flI.value = Math.round(r.bp.flour * f);
     ing.innerHTML = ingredientsHTML(r, f, pI?.checked);
@@ -303,6 +315,7 @@ function viewRecipe(id) {
     <h1>${esc(r.title)}</h1>
     <div class="chips">${(r.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join('')}${r.time ? `<span class="chip">⏱ ${esc(r.time)}</span>` : ''}</div>
     <div class="actions">
+      <button class="btn ${isFav(r.id) ? 'btn-fav' : ''}" id="favBtn">${isFav(r.id) ? '♥ Любима' : '♡ Любима'}</button>
       <button class="btn ${inBook(r.id) ? 'btn-primary' : ''}" id="bk">${inBook(r.id) ? '✓ В моята книга' : '+ Добави в книгата'}</button>
       <a class="btn" href="book.html?ids=${enc(r.id)}" target="_blank">🖨 PDF на рецептата</a>
       <a class="btn" href="#/edit/${enc(r.id)}">✏️ Редактирай</a>
@@ -319,8 +332,11 @@ function viewRecipe(id) {
         ${recipeBody(v)}</details>`).join('')}</div>` : ''}
     ${r.source ? `<div class="src">Източник: ${esc(r.source)}</div>` : ''}
   </article>`;
+  S.curF = 1;
   bindScaler(r);
+  if (typeof recipeExtras === 'function') recipeExtras(r);
   $('#bk').onclick = () => { toggleBook(r.id); viewRecipe(id); };
+  $('#favBtn').onclick = () => { toggleFav(r.id); const on = isFav(r.id); $('#favBtn').classList.toggle('btn-fav', on); $('#favBtn').textContent = on ? '♥ Любима' : '♡ Любима'; toast(on ? 'Добавена в любими' : 'Премахната от любими'); };
   document.querySelectorAll('.recipe > .thumbs img').forEach(t => t.onclick = () => {
     $('#heroImg').src = t.src; document.querySelectorAll('.recipe > .thumbs img').forEach(x => x.classList.toggle('on', x === t));
   });
@@ -405,6 +421,7 @@ function viewBook() {
       <div class="row2"><label>Заглавие на книгата<input id="bt" value="${esc(opts.title)}"></label>
       <label>Подзаглавие<input id="bs" value="${esc(opts.subtitle)}" placeholder="напр. Кето десерти"></label></div>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="bg" ${opts.group ? 'checked' : ''} style="width:auto"> Подреди по категории (глави)</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="bnp" ${opts.compact === false ? 'checked' : ''} style="width:auto"> Всяка рецепта на нова страница (иначе кратките рецепти се събират по две на страница)</label>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="bgi" ${opts.gi ? 'checked' : ''} style="width:auto"> Добави таблицата за гликемичен индекс в края</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-primary" id="mk" ${items.length ? '' : 'disabled'}>📕 Създай PDF книга</button>
@@ -417,8 +434,8 @@ function viewBook() {
       <span class="t"><a href="#/r/${enc(r.id)}">${esc(r.title)}</a><br><span class="c">${esc(r.category)}${r.subcategory ? ' › ' + esc(r.subcategory) : ''}</span></span>
       <button class="btn btn-small" data-mv="-1" ${i ? '' : 'disabled'}>↑</button><button class="btn btn-small" data-mv="1" ${i < items.length - 1 ? '' : 'disabled'}>↓</button>
       <button class="btn btn-small btn-danger" data-rm>✕</button></li>`).join('')}</ul>`;
-  const saveOpts = () => saveJSON('recepti.bookopts', { title: $('#bt').value, subtitle: $('#bs').value, gi: $('#bgi').checked, group: $('#bg').checked });
-  ['#bt', '#bs', '#bgi', '#bg'].forEach(s => $(s).onchange = saveOpts);
+  const saveOpts = () => saveJSON('recepti.bookopts', { title: $('#bt').value, subtitle: $('#bs').value, gi: $('#bgi').checked, group: $('#bg').checked, compact: !$('#bnp').checked });
+  ['#bt', '#bs', '#bgi', '#bg', '#bnp'].forEach(s => $(s).onchange = saveOpts);
   $('#mk').onclick = () => { saveOpts(); window.open('book.html', '_blank'); };
   $('#clr').onclick = () => { if (confirm('Да изчистя ли всички избрани рецепти?')) { S.book = []; saveJSON('recepti.book', []); updateBookCount(); viewBook(); } };
   m.querySelectorAll('.book-list li').forEach(li => {
@@ -665,6 +682,7 @@ function viewSettings() {
   renderSidebar();
   const cfg = GH.settings(S.config);
   $('#main').innerHTML = `<h1>Настройки</h1>
+    ${typeof installHTML === 'function' ? installHTML() : ''}
     <form class="form panel" id="sf">
       <p style="margin:0">За да добавяш и редактираш рецепти, приложението записва промените директно в GitHub. Нужен е личен ключ (token), който се пази само в този браузър.</p>
       <ol class="hint" style="margin:0;padding-left:1.2em;line-height:1.6">
@@ -689,12 +707,15 @@ function viewSettings() {
 
 /* ---------- router ---------- */
 function render() {
+  S.favOnly = false;
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   const [a, b, c] = h.split('/');
   if (a === 'r') return viewRecipe(b);
   if (a === 'gi') return viewGI();
   if (a === 'shops') return viewShops(b);
   if (a === 'book') return viewBook();
+  if (a === 'list') return viewShopList();
+  if (a === 'fav') { S.favOnly = true; return viewList(); }
   if (a === 'add') return viewEdit();
   if (a === 'edit') return viewEdit(b);
   if (a === 'settings') return viewSettings();

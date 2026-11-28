@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <title>Книга с рецепти – печат</title>
 <style>
-  @page { size: A4; margin: 18mm 16mm 20mm;
+  @page { size: A4; margin: 14mm 14mm 16mm;
     @bottom-center { content: counter(page); font: 9pt "Segoe UI", Arial, sans-serif; color: #777; } }
   @page :first { @bottom-center { content: none; } }
   @page cover { margin: 0; @bottom-center { content: none; } }
-  html { font-family: Georgia, "Times New Roman", serif; color: #222; font-size: 10.5pt; line-height: 1.45; }
+  html { font-family: Georgia, "Times New Roman", serif; color: #222; font-size: 10pt; line-height: 1.4; }
   body { margin: 0; }
   h1, h2, h3, h4, .sans { font-family: "Segoe UI", Arial, sans-serif; }
   .cover { page: cover; height: 297mm; display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -26,27 +26,36 @@
   .chapter { break-before: page; display: flex; align-items: center; justify-content: center; height: 230mm; }
   .chapter h2 { font-size: 34pt; color: #3f6b4f; border-bottom: 1mm solid #3f6b4f; padding-bottom: 4mm; }
   .recipe { break-before: page; }
-  .recipe h3 { font-size: 20pt; margin: 0 0 2mm; color: #2c4a37; line-height: 1.15; }
-  .recipe .meta { font: 9pt "Segoe UI", Arial, sans-serif; color: #777; margin-bottom: 4mm; }
-  .recipe .hero { width: 100%; max-height: 95mm; object-fit: cover; border-radius: 3mm; margin-bottom: 5mm; }
-  .cols { display: grid; grid-template-columns: 60mm 1fr; gap: 7mm; }
-  .ing { background: #eef3ef; padding: 4mm 5mm; border-radius: 3mm; align-self: start; }
-  .ing h4, .steps h4 { font-size: 11pt; margin: 0 0 2mm; color: #3f6b4f; }
-  .ing h5, .steps h5 { font: 600 9.5pt "Segoe UI", Arial, sans-serif; margin: 3mm 0 1mm; }
-  .ing ul { margin: 0; padding-left: 4mm; font-size: 9.5pt; }
-  .ing li { margin: .8mm 0; }
+  .flow .recipe { break-before: auto; margin-top: 7mm; padding-top: 5mm; border-top: .4mm solid #cfdcd2; }
+  .flow .chapter + .recipe, .flow .toc + .recipe { margin-top: 0; padding-top: 0; border-top: 0; }
+  .recipe .top { break-inside: avoid; }
+  .steps li, .notes, .nutri { break-inside: avoid; }
+  .recipe .rh { display: flow-root; margin-bottom: 3mm; }
+  .recipe .rh .hero { float: right; width: 68mm; height: 50mm; object-fit: cover; border-radius: 3mm; margin: 0 0 2mm 5mm; }
+  .recipe h3 { font-size: 18pt; margin: 0 0 1.5mm; color: #2c4a37; line-height: 1.15; }
+  .recipe .meta { font: 8.5pt "Segoe UI", Arial, sans-serif; color: #777; margin-bottom: 2mm; }
+  .recipe .intro { font-size: 9.5pt; color: #444; margin: 0 0 2mm; }
+  .ing { background: #eef3ef; padding: 3mm 4mm; border-radius: 3mm; margin-bottom: 4mm; }
+  .ing .grid { column-count: 2; column-gap: 7mm; }
+  .ing.n3 .grid { column-count: 3; column-gap: 5mm; }
+  .ing.n1 .grid { column-count: 1; }
+  .ing h4, .steps h4 { font-size: 11pt; margin: 0 0 1.5mm; color: #3f6b4f; }
+  .ing h5 { font: 600 9pt "Segoe UI", Arial, sans-serif; margin: 1.5mm 0 .5mm; break-after: avoid; }
+  .ing h5:first-child { margin-top: 0; }
+  .ing ul { margin: 0 0 1mm; padding-left: 3.5mm; font-size: 9.3pt; }
+  .ing li { margin: .4mm 0; break-inside: avoid; }
+  .steps h5 { font: 600 9.5pt "Segoe UI", Arial, sans-serif; margin: 3mm 0 1mm; break-after: avoid; }
   .steps ol { margin: 0; padding-left: 5mm; }
-  .steps li { margin: 1.6mm 0; }
-  .notes { margin-top: 5mm; padding: 3mm 5mm; border-left: 1mm solid #3f6b4f; background: #f6f6f2; font-size: 9.5pt; }
-  .nutri { margin-top: 4mm; font-size: 8.5pt; break-inside: avoid; }
+  .steps li { margin: 1.2mm 0; }
+  .notes { margin-top: 4mm; padding: 2mm 4mm; border-left: 1mm solid #3f6b4f; background: #f6f6f2; font-size: 9pt; }
+  .nutri { margin: 0 0 2mm; font: 8pt "Segoe UI", Arial, sans-serif; break-inside: avoid; }
   .nutri table { border-collapse: collapse; }
-  .nutri th, .nutri td { border: .2mm solid #ccc; padding: .8mm 2mm; text-align: right; }
+  .nutri th, .nutri td { border: .2mm solid #d5d5d5; padding: .5mm 1.5mm; text-align: right; }
   .nutri th:first-child { text-align: left; }
-  .ninja { margin-top: 5mm; border: .4mm solid #3f6b4f; border-radius: 3mm; padding: 3mm 5mm; font-size: 9.5pt; break-inside: avoid; }
-  .ninja h4 { font-size: 11pt; margin: 0 0 1mm; color: #3f6b4f; }
+  .nutri div { margin-top: .8mm; color: #555; }
+  .ninja { margin-top: 4mm; border: .4mm solid #3f6b4f; border-radius: 3mm; padding: 2.5mm 4mm; font-size: 9.3pt; break-inside: avoid; }
+  .ninja h4 { font-size: 10.5pt; margin: 0 0 1mm; color: #3f6b4f; }
   .ninja ol { margin: 1mm 0 0; padding-left: 5mm; }
-  .extra { display: flex; gap: 3mm; margin-top: 5mm; }
-  .extra img { width: 40mm; height: 30mm; object-fit: cover; border-radius: 2mm; }
   table.gi { width: 100%; border-collapse: collapse; font: 8.5pt "Segoe UI", Arial, sans-serif; }
   table.gi th, table.gi td { border-bottom: .2mm solid #ddd; padding: 1mm 2mm; text-align: left; }
   table.gi th { background: #eef3ef; }
@@ -112,20 +121,23 @@ const giC = v => v == null ? '' : v <= 55 ? 'low' : v <= 69 ? 'mid' : 'high';
     if (c && chapters.length > 1) h += `<section class="chapter" id="ch${ci}"><h2>${esc(c)}</h2></section>`;
     for (const r of rs) {
       const imgs = r.images || [];
+      const nIng = (r.ingredients || []).reduce((a, g) => a + g.items.length + (g.group ? 1 : 0), 0);
+      const longest = Math.max(0, ...(r.ingredients || []).flatMap(g => g.items.map(i => i.length)));
+      const icls = nIng <= 4 ? 'n1' : nIng >= 18 && longest < 38 ? 'n3' : '';
       h += `<article class="recipe" id="r-${esc(r.id)}">
-        <h3>${esc(r.title)}</h3>
-        <div class="meta">${[r.subcategory, r.servings, r.time, (r.tags || []).join(', ')].filter(Boolean).map(esc).join(' · ')}</div>
-        ${imgs[0] ? `<img class="hero" src="${esc(imgs[0])}" alt="">` : ''}
-        <div class="cols">
-          <div class="ing"><h4>Продукти</h4>${groups(r.ingredients, 'ul', 'h5')}</div>
-          <div class="steps"><h4>Приготвяне</h4>${groups(r.steps, 'ol', 'h5')}</div>
+        <div class="top"><div class="rh">
+          ${imgs[0] ? `<img class="hero" src="${esc(imgs[0])}" alt="">` : ''}
+          <h3>${esc(r.title)}</h3>
+          <div class="meta">${[r.subcategory, r.servings, r.time, (r.tags || []).join(', ')].filter(Boolean).map(esc).join(' · ')}</div>
+          ${r.intro ? `<p class="intro">${esc(r.intro.length > 320 ? r.intro.slice(0, 320).replace(/\s+\S*$/, '') + '…' : r.intro)}</p>` : ''}
+          ${nutri(r.nutrition)}
         </div>
+        <div class="ing ${icls}"><h4>Продукти</h4><div class="grid">${groups(r.ingredients, 'ul', 'h5')}</div></div></div>
+        <div class="steps"><h4>Приготвяне</h4>${groups(r.steps, 'ol', 'h5')}</div>
         ${r.ninja && (r.ninja.steps?.length || r.ninja.program) ? `<div class="ninja"><h4>Вариант за Ninja Foodi</h4>
           <div class="meta">${[r.ninja.program, r.ninja.temp, r.ninja.time, r.ninja.pressure, r.ninja.accessory].filter(Boolean).map(esc).join(' · ')}</div>
           ${r.ninja.steps?.length ? `<ol>${r.ninja.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${r.ninja.notes ? `<p>${esc(r.ninja.notes)}</p>` : ''}</div>` : ''}
-        ${nutri(r.nutrition)}
         ${r.notes ? `<div class="notes">${esc(r.notes).replace(/\n/g, '<br>')}</div>` : ''}
-        ${imgs.length > 1 ? `<div class="extra">${imgs.slice(1, 5).map(s => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''}
       </article>`;
     }
   });
@@ -138,6 +150,7 @@ const giC = v => v == null ? '' : v <= 55 ? 'low' : v <= 69 ? 'mid' : 'high';
       </tbody></table></section>`;
   }
   document.getElementById('book').innerHTML = h;
+  if (!single && opts.compact !== false) document.getElementById('book').classList.add('flow');
   document.title = single ? list[0].title : (opts.title || 'Моите рецепти');
   // изчакай снимките, после разпредели на страници
   await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
@@ -147,12 +160,11 @@ const giC = v => v == null ? '' : v <= 55 ? 'low' : v <= 69 ? 'mid' : 'high';
   st.textContent = `@media screen {
     body { background: #888; }
     .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0; }
-    .pagedjs_page { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); } }`;
+    .pagedjs_page { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); } }
+    @media print { .print-btn { display: none !important; } }`;
   document.head.appendChild(st);
   const tb = document.createElement('button');
-  tb.textContent = '🖨 Запиши като PDF'; tb.onclick = () => window.print();
-  window.addEventListener('beforeprint', () => tb.style.visibility = 'hidden');
-  window.addEventListener('afterprint', () => tb.style.visibility = '');
+  tb.className = 'print-btn'; tb.textContent = '🖨 Запиши като PDF'; tb.onclick = () => window.print();
   tb.style.cssText = "position:fixed;top:10px;right:10px;z-index:99;padding:10px 16px;border-radius:8px;border:0;background:#3f6b4f;color:#fff;font:14px 'Segoe UI',Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)";
   document.body.appendChild(tb);
 })();

@@ -189,3 +189,53 @@ a.shop{text-decoration:none;font-size:.9em}
 
 .hide-gw .gw { display: none; }
 .gw { color: var(--muted, #6b6b6b); white-space: nowrap; }
+
+/* пазарски списък */
+.shop-recipes{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.sr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sr>a{flex:1 1 180px;min-width:0}
+.sr-f{display:inline-flex;align-items:center;gap:4px}
+.sr-f input{width:56px;padding:4px 6px;text-align:center}
+.own-add{display:flex;gap:8px;margin:12px 0}
+.own-add input{flex:1;min-width:0}
+.shop-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.shop-list section{margin-top:14px}
+.shop-list h3{font-size:1rem;color:var(--accent,#3f6b4f);margin:0 0 4px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.shop-list ul{list-style:none;margin:0;padding:0}
+.shop-list li{padding:7px 2px;border-bottom:1px dashed var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.shop-list li label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;font-weight:400}
+.shop-list li input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#3f6b4f}
+.shop-list .nm{flex:1;min-width:0}
+.shop-list .am{white-space:nowrap;font-weight:600}
+.shop-list .from{width:100%;padding-left:32px;font-size:.8em;color:var(--muted)}
+.shop-list li.done .nm,.shop-list li.done .am{text-decoration:line-through;color:var(--muted);font-weight:400}
+
+/* режим „Готвя“ */
+#cook{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+#cook[hidden]{display:none}
+body.cooking{overflow:hidden}
+.cook-top{display:flex;align-items:center;gap:8px}
+.cook-title{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.cook-timers{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tm{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 10px;font-size:.9em}
+.tm-c{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.1em}
+.tm-done{background:#b23a2e;color:#fff;border-color:#b23a2e;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.cook-ing{margin-top:8px;max-height:40vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+.cook-ing h3{margin:6px 0}
+.cook-body{flex:1;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:12px 4px}
+.cook-n{color:var(--muted);font-size:.95em;margin-bottom:4px}
+.cook-g{font-weight:600;color:#3f6b4f;margin-bottom:6px}
+.cook-step{font-size:clamp(1.25rem,4.6vw,2rem);line-height:1.45}
+.tm-btn{font:inherit;font-size:.85em;border:0;border-radius:999px;background:#3f6b4f;color:#fff;padding:.05em .55em;margin:0 .1em;cursor:pointer;white-space:nowrap}
+.cook-nav{display:flex;align-items:center;gap:10px}
+.cook-nav .btn{flex:0 0 auto;padding:14px 18px;font-size:1.05rem}
+.cook-dots{flex:1;display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
+.cook-dots span{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.cook-dots span.past{background:#9cb8a5}.cook-dots span.on{background:#3f6b4f}
+.timer-fab{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:150;border:0;border-radius:999px;padding:12px 16px;background:#3f6b4f;color:#fff;font-size:1rem;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.3);font-variant-numeric:tabular-nums}
+.timer-fab[hidden]{display:none}
+.install h3{margin-top:0}
+.card .fav{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);cursor:pointer;font-size:1.2em;line-height:1;color:#b23a2e;box-shadow:var(--shadow)}
+.card .fav.on{background:#b23a2e;color:#fff}
+.btn-fav{background:#b23a2e;color:#fff;border-color:#b23a2e}
