@@ -20,10 +20,18 @@ SRC_NAMES = {
     'teleshki-kyuftenca': 'Телешки кюфтенца с пармезан и сушени домати плюс Ризото от Киноа.docx',
     'zonata-esen': 'Зоната-есен.docx',
     'deserti-pdf': 'Десерти.pdf',
+    'keto-deserta-10': 'Кето десерти (vilistime.com)',
+    'balans': 'Кулинарен курс „Балансирано хранене“ (Atelier Nemigenchev)',
+    'burgers': 'Кулинарен курс BURGERS',
+    'pasta-vol1': 'Кулинарен курс Pasta Vol.1',
+    'french-desserts': 'Френски десерти (amusebouche-bg.com)',
+    'sladki-izkusheniya-toni': '„Сладки изкушения“, Антония Запрянова (kulinarenblog.bg)',
+    'pink-yellow-desserts': 'Тефтерът с детски коледни рецепти',
 }
 # Ред на обработка = приоритет при дубликати (по-подредените файлове първо)
 ORDER = ['zakuska', 'zdravoslovni', 'deserti', 'teleshki-kyuftenca', 'sos-domati', 'palachinki', 'insanity-burger',
-         'burgeri-bbq', 'sodena-pitka', 'barcheta', 'tahanovi-biskviti', 'bbq', 'zonata-esen', 'temp', 'deserti-pdf']
+         'burgeri-bbq', 'sodena-pitka', 'barcheta', 'tahanovi-biskviti', 'bbq', 'zonata-esen', 'temp', 'deserti-pdf',
+         'keto-deserta-10', 'balans', 'burgers', 'pasta-vol1', 'french-desserts', 'sladki-izkusheniya-toni', 'pink-yellow-desserts']
 
 ZDR_SECTIONS = {'предястия': 'Предястия и разядки', 'салати': 'Салати', 'супи': 'Супи', 'основни': 'Основни ястия',
                 'тестени': 'Тестени и хляб', 'десерти': 'Десерти', 'статии': 'Статии'}
@@ -62,10 +70,30 @@ def core_title(t):
     return ' '.join(sorted(words))
 
 
+COURSE_CATS = [  # категории за рецептите от курсовете/книжките, където общите правила грешат
+    (r'^(милфьой|тарт татен)', 'Десерти', 'Пайове, рула и сладкиши'),
+    (r'^мадлени|^мини понички|^веган скалички|^лебкухен', 'Десерти', 'Бисквити и сладки'),
+    (r'^лаваш с пуешки', 'Основни ястия', 'Пилешко и пуешко'),
+    (r'^бутер тесто|^тесто за паста|^хляб за бургери|^лаваш', 'Тестени и хляб', 'Хляб и хлебчета'),
+    (r'^мини-палачинки|^палачинки с лимон|^овесени американски палачинки', 'Закуски', 'Палачинки'),
+    (r'^фалшиви овесени|^чиа пудинг', 'Закуски', 'Гранола и каши'),
+    (r'^квасен хляб', 'Закуски', 'Баници и питки'),
+    (r'^лаврак', 'Основни ястия', 'Риба и морски дарове'),
+    (r'^лаваш с пуешки', 'Основни ястия', 'Пилешко и пуешко'),
+    (r'^бърза туршия|^карамелизиран лук|^чеснова майонеза|^чеснова mайонеза|^bbq сос|^сос путанеска', 'Сосове, дресинги и подправки', ''),
+    (r'^фламбиран', 'Десерти', 'Пайове, рула и сладкиши'),
+    (r'^шоколадови пралини', 'Десерти', 'Бонбони, трюфели и барчета'),
+    (r'^овесени американски палачинки', 'Закуски', 'Палачинки'),
+]
+COURSE_DOCS = {'keto-deserta-10', 'balans', 'burgers', 'pasta-vol1', 'french-desserts', 'sladki-izkusheniya-toni', 'pink-yellow-desserts'}
+
+
 def is_title_candidate(b, doc):
     s, x = b.get('s') or '', b['x']
     if not HEAD_STYLES.match(s):
         return False
+    if doc in COURSE_DOCS:  # pdf_courses.py слага Heading2 само на истински заглавия
+        return s == 'Heading2'
     if len(x) > 110 or len(x) < 3 or x.endswith(':') or GENERIC_SUB.match(x.lower()) or JUNK.search(x):
         return False
     if doc == 'zakuska' and s == 'Heading2':
@@ -308,7 +336,7 @@ def categorize(doc, section, title, text):
     t = key(title)
     if doc == 'zakuska':
         cat = 'Закуски'
-    elif doc in ('deserti', 'deserti-pdf'):
+    elif doc in ('deserti', 'deserti-pdf', 'keto-deserta-10', 'french-desserts', 'sladki-izkusheniya-toni', 'pink-yellow-desserts'):
         cat = 'Десерти'
         if not re.search(CAT_RULES[4][1], t) and not re.search(r'сладк|кейк|пасти|рул|фунийк|ябълк|круш|боровинк|малин|ягод|шоколад|какао|кокос|канел|ванил|карамел|мед', t):
             cat = next(c for c, rx in CAT_RULES if re.search(rx, t))
@@ -485,6 +513,8 @@ def main(blocks_dir, out_path):
                 stats['junk_title'] += 1; continue
             text = ' '.join(i for g in parsed['ingredients'] for i in g['items'])
             cat, sub = categorize(doc, section, t, text + ' ' + t)
+            if doc in COURSE_DOCS:
+                cat, sub = next(((c, sb) for rx, c, sb in COURSE_CATS if re.search(rx, t.lower())), (cat, sub))
             if cat == 'Статии': cat = 'Напитки' if re.search(r'вода|чай|напитк', t.lower()) else 'Основни ястия'
             r = dict(title=t, category=cat, subcategory=sub, tags=tags_for(t, text),
                      servings=norm(parsed['nutr'].get('servings', ''))[:40], time='',
@@ -500,7 +530,8 @@ def main(blocks_dir, out_path):
         groups[core_title(r['title'])].append(r)
     final = []
     for k, rs in groups.items():
-        rs.sort(key=lambda x: (x['source'] != 'Десерти.pdf', completeness(x)), reverse=True)
+        course_src = {SRC_NAMES[d] for d in COURSE_DOCS}
+        rs.sort(key=lambda x: (0 if x['source'] == 'Десерти.pdf' else 1 if x['source'] in course_src else 2, completeness(x)), reverse=True)
         uniq = []
         for r in rs:
             dup = next((u for u in uniq if jacc(ing_set(u), ing_set(r)) > 0.75), None)
@@ -535,8 +566,17 @@ def main(blocks_dir, out_path):
             r['tags'].append('ninja foodi'); stats['ninja'] += 1
         for v in r.get('variants', []):
             pass
+    # рецептите, добавени или редактирани в приложението (полета added/edited), се пазят от стария файл
+    try:
+        old = json.load(open(out_path, encoding='utf-8'))
+    except (OSError, ValueError):
+        old = []
+    keep = {r['id']: r for r in old if r.get('added') or r.get('edited')}
+    final = [r for r in final if r['id'] not in keep]
+    stats['kept_from_app'] = len(keep)
     final.sort(key=lambda r: (r['category'], r['title'].lower()))
     ordered = [{k: r[k] for k in ['id', 'title', 'category', 'subcategory', 'tags', 'servings', 'time', 'intro', 'ingredients', 'steps', 'notes', 'images', 'ninja', 'variants', 'kcal', 'net_carbs', 'source'] if k in r and r[k] not in ('', [], None)} for r in final]
+    ordered += sorted(keep.values(), key=lambda r: (r['category'], r['title'].lower()))
     json.dump(ordered, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     stats['final'] = len(final)
     print(json.dumps(stats, ensure_ascii=False, indent=1))

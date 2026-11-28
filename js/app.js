@@ -398,13 +398,14 @@ function categoryPickers(r) {
     value: () => ({ category: st.cat, subcategory: st.sub }),
     applyRenames(list) {
       for (const x of st.ren) for (const rec of list) {
-        if (x.kind === 'cat' && rec.category === x.from) rec.category = x.to;
-        if (x.kind === 'sub' && rec.category === x.cat && rec.subcategory === x.from) rec.subcategory = x.to;
+        const day = new Date().toISOString().slice(0, 10);
+        if (x.kind === 'cat' && rec.category === x.from) { rec.category = x.to; rec.edited = rec.edited || day; }
+        if (x.kind === 'sub' && rec.category === x.cat && rec.subcategory === x.from) { rec.subcategory = x.to; rec.edited = rec.edited || day; }
       }
       // подкатегориите с преименувана категория
       for (const x of st.ren.filter(x => x.kind === 'sub')) {
         const c = st.ren.find(y => y.kind === 'cat' && y.from === x.cat);
-        if (c) for (const rec of list) if (rec.category === c.to && rec.subcategory === x.from) rec.subcategory = x.to;
+        if (c) for (const rec of list) if (rec.category === c.to && rec.subcategory === x.from) { rec.subcategory = x.to; rec.edited = rec.edited || new Date().toISOString().slice(0, 10); }
       }
     },
     renameNote: () => st.ren.length ? ' (преименувано: ' + st.ren.map(x => `${x.from} → ${x.to}`).join(', ') + ')' : '',
@@ -500,7 +501,8 @@ function viewEdit(id) {
           let base = slugify(rec.title), sid = base, n = 2;
           while (list.some(x => x.id === sid)) sid = `${base}-${n++}`;
           rec.id = sid; rec.added = new Date().toISOString().slice(0, 10); rec.source = rec.source || 'Добавена в приложението';
-        }
+        } else rec.edited = new Date().toISOString().slice(0, 10);
+        delete rec.nutrition; // старите стойности не важат след промяна на продуктите
         rec.images = [...(rec.images || [])];
         newImgs.forEach((d, i) => {
           const p = `images/added/${rec.id}-${Date.now().toString(36)}-${i}.jpg`;
