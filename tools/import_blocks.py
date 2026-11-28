@@ -30,9 +30,9 @@ ZDR_SECTIONS = {'предястия': 'Предястия и разядки', '�
 ING_MARK = re.compile(r'^(необходими\s+)?(продукти|съставки|нужни продукти|ingredients)\b.*$|^необходими\s+продукти|^продукти\s*\(', re.I)
 STEP_MARK = re.compile(r'^(начин на приготвяне|приготвяне|приготовление|инструкции|изпълнение|метод|how to|directions|instructions|стъпки)\b', re.I)
 NOTE_MARK = re.compile(r'^(бележки|бележка|съвет|съвети|полезни съвети|забележка|notes?|хранителни стойности|хранителна стойност)\b', re.I)
-JUNK = re.compile(r'(https?://|www\.|©|прочетете още|виж още|абонирай|сподели|харесай|коментар|print|pin it|jump to recipe|rate this|оцени|видео рецепта|реклама|cookie|бисквитки на сайта|instagram|facebook|youtube|pinterest|снимка:|източник:|автор:|^\d+(\.\d+)? от \d+ гласа|^ястие:|^кухня:|^трудност:|^ключови думи|^категория:|^tags?:|^etiketi)', re.I)
+JUNK = re.compile(r'(^recipe by|\bcourse:|difficulty:|^minutes?$|^servings?$|^prep time|^cook time|^total time|https?://|www\.|©|прочетете още|виж още|абонирай|сподели|харесай|коментар|print|pin it|jump to recipe|rate this|оцени|видео рецепта|реклама|cookie|бисквитки на сайта|instagram|facebook|youtube|pinterest|снимка:|източник:|автор:|^\d+(\.\d+)? от \d+ гласа|^ястие:|^кухня:|^трудност:|^ключови думи|^категория:|^tags?:|^etiketi)', re.I)
 DETAIL_LABELS = {'порции', 'калории', 'протеини', 'мазнини', 'фибри', 'нетни въглехидрати', 'въглехидрати',
-                 'време за подготовка', 'време за готвене', 'общо време', 'време за почивка', 'kcal', 'г', 'минути', 'минута',
+                 'време за подготовка', 'време за готвене', 'време за печене', 'време за охлаждане', 'време за втасване', 'общо време', 'време за почивка', 'подготовка', 'готвене', 'печене', 'kcal', 'г', 'минути', 'минута',
                  'час', 'часа', 'порция', 'бр.', 'бр', 'парчета', 'парче'}
 QTY = re.compile(r'^(\d|½|¼|¾|⅓|⅔|\d+/\d+|около|по |щипка|на вкус|няколко|половин|една|един|две|три|четири|пет|1/2|сол|черен пипер|зехтин)', re.I)
 UNIT = re.compile(r'\b\d+([.,]\d+)?\s*(г|гр|кг|мл|л|с\.?л|ч\.?л|ч\.?ч|бр|скилидк|щипк|к\.?л|чаен|супен|чаша|чаши|опаковк|пакетче|стрък|глав|филия)\b', re.I)
@@ -182,12 +182,35 @@ def parse_segment(title, blocks):
         ing[0]['items'] = intro + ing[0]['items']; intro = []
     ing = [g for g in ing if g['items']]
     steps = [g for g in steps if g['items']]
-    return dict(ingredients=ing, steps=steps, notes='\n'.join(notes[:12]), intro=' '.join(intro)[:600], images=imgs, nutr=nutr)
+    return dict(ingredients=ing, steps=steps, notes='\n'.join(notes[:12]), intro=clean_intro(intro), images=imgs, nutr=nutr)
 
 
 # в тези файлове (копирани от сайтове) снимката стои преди заглавието
 CARRY_DOCS = {'temp', 'tahanovi-biskviti', 'burgeri-bbq', 'bbq'}
+META_LINE = re.compile(r'^(принтирай|pin recipe|време за|подготовка|общо време|вид ястие|порции|размер на порцията|нетни въглехидрати|калории|ккал|kcal|грама?|hours?|hrs?|minutes?|mins?|бонбона?|крекера|сарми|бисквити|\* с голямото кръгче|\w+, \d\d\.\d\d\.\d{4}|време за четене)', re.I)
+
+
+def clean_intro(lines):
+    keep = []
+    for l in lines:
+        if META_LINE.match(l) and (len(l) < 70 or 'кръгче' in l or 'принтирай' in l.lower()):
+            continue
+        if re.match(r'^\*\s*с голямото кръгче', l, re.I):
+            continue
+        keep.append(l)
+    t = ' '.join(keep)
+    t = re.sub(r'\s*(Време за (приготвяне|готвене|печене|мариноване|сушене)|Нетни въглехидрати|Подготовка\d).*$', '', t)
+    return t.strip()[:600]
+
+
 TOC_RE = re.compile(r'^(TOC\d|TOCHeading)$')
+
+
+BUTTON_RE = re.compile(r'^(pin|print|принтирай|отпечатай|jump to recipe|към рецептата|save|запази|share|сподели|rate|оцени|\d+(\.\d+)?|★+|☆+)$', re.I)
+
+
+def is_button(b):
+    return b['t'] == 'p' and (BUTTON_RE.match(norm(b['x'])) is not None or JUNK.search(norm(b['x'])) is not None and len(b['x']) < 60)
 
 
 def segment(doc, blocks):
@@ -214,8 +237,13 @@ def segment(doc, blocks):
                 carry = []
                 img_after = any(nb['t'] == 'img' and not nb.get('skip') for nb in blocks[i + 1:i + 4])
                 if not img_after:
-                    while cur and cur[-1]['t'] == 'img':
-                        carry.insert(0, cur.pop())
+                    # прескачаме бутони от сайтове ("Pin", "Print"...) между снимката и заглавието
+                    tail = len(cur)
+                    while tail and (cur[tail - 1]['t'] == 'img' or is_button(cur[tail - 1])):
+                        tail -= 1
+                    carry = [c for c in cur[tail:] if c['t'] == 'img']
+                    if carry:
+                        del cur[tail:]
                 if cur_title is not None:
                     out.append((cur_sec, cur_title, cur))
                 cur_title, cur_sec, cur = x, section, carry
