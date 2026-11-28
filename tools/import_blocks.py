@@ -39,7 +39,7 @@ ZDR_SECTIONS = {'предястия': 'Предястия и разядки', '�
 ING_MARK = re.compile(r'^(необходими\s+)?(продукти|съставки|нужни продукти|ingredients)\b.*$|^необходими\s+продукти|^продукти\s*\(', re.I)
 STEP_MARK = re.compile(r'^(начин на приготвяне|приготвяне|приготовление|инструкции|изпълнение|метод|how to|directions|instructions|стъпки)\b', re.I)
 NOTE_MARK = re.compile(r'^(бележки|бележка|съвет|съвети|полезни съвети|забележка|notes?|хранителни стойности|хранителна стойност)\b', re.I)
-JUNK = re.compile(r'(^recipe by|\bcourse:|difficulty:|^minutes?$|^servings?$|^prep time|^cook time|^total time|https?://|www\.|©|прочетете още|виж още|абонирай|сподели|харесай|коментар|print|pin it|jump to recipe|rate this|оцени|видео рецепта|реклама|cookie|бисквитки на сайта|instagram|facebook|youtube|pinterest|снимка:|източник:|автор:|^\d+(\.\d+)? от \d+ гласа|^ястие:|^кухня:|^трудност:|^ключови думи|^категория:|^tags?:|^etiketi)', re.I)
+JUNK = re.compile(r'(^оценено на|^поръчайбърз|^в наличност$|^\d+[.,]\d\dлв|^количество за |^categories\s*:|^tags\s*:|^top of form$|^bottom of form$|^view (fullsize|larger image)$|stars \(\d+ reviews\)|wordpress recipe plugin|^pin$|^обновена:|^(january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}, \d{4}|^recipe by|\bcourse:|difficulty:|^minutes?$|^servings?$|^prep time|^cook time|^total time|https?://|www\.|©|прочетете още|виж още|абонирай|сподели|харесай|коментар|print|pin it|jump to recipe|rate this|оцени|видео рецепта|реклама|cookie|бисквитки на сайта|instagram|facebook|youtube|pinterest|снимка:|източник:|автор:|^\d+(\.\d+)? от \d+ гласа|^ястие:|^кухня:|^трудност:|^ключови думи|^категория:|^tags?:|^etiketi)', re.I)
 DETAIL_LABELS = {'порции', 'калории', 'протеини', 'мазнини', 'фибри', 'нетни въглехидрати', 'въглехидрати',
                  'време за подготовка', 'време за готвене', 'време за печене', 'време за охлаждане', 'време за втасване', 'общо време', 'време за почивка', 'подготовка', 'готвене', 'печене', 'kcal', 'г', 'минути', 'минута',
                  'час', 'часа', 'порция', 'бр.', 'бр', 'парчета', 'парче'}
@@ -85,6 +85,26 @@ COURSE_CATS = [  # категории за рецептите от курсов�
     (r'^шоколадови пралини', 'Десерти', 'Бонбони, трюфели и барчета'),
     (r'^овесени американски палачинки', 'Закуски', 'Палачинки'),
 ]
+FIX_CATS = [  # рецепти, отделени от слети блокове, чиято секция в документа е грешна
+    (r'чия пудинг', 'Десерти', 'Кремове, пудинги и панакота'),
+    (r'сладко$|^сладко от', 'Десерти', 'Сладка, конфитюри и мармалади'),
+    (r'баунти', 'Десерти', 'Бонбони, трюфели и барчета'),
+    (r'сурови тарталети|сладкиш с мандарини', 'Десерти', 'Пайове, рула и сладкиши'),
+    (r'червено цвекло', 'Предястия и разядки', 'Зеленчукови предястия'),
+    (r'^beef and guinness|ирландска яхния', 'Основни ястия', 'Телешко и говеждо'),
+    (r'^марината', 'Сосове, дресинги и подправки', 'Маринати'),
+    (r'^амарети', 'Десерти', 'Бисквити и сладки'),
+    (r'^блокчета с овесени', 'Закуски', 'Гранола и каши'),
+    (r'ледени близалки', 'Десерти', 'Сладолед'),
+    (r'лимонада', 'Напитки', None),
+    (r'сладко кето руло', 'Десерти', 'Пайове, рула и сладкиши'),
+    (r'^таратор', 'Супи', None),
+    (r'^сос болонезе', 'Сосове, дресинги и подправки', None),
+]
+# снимки, които при проверката се оказаха от съседна рецепта
+IMG_DROP = {'temp/temp_0003.jpg', 'temp/temp_0004.jpg', 'temp/temp_0005.jpg', 'temp/temp_0006.jpg', 'temp/temp_0007.jpg',
+            'temp/temp_0008.jpg', 'temp/temp_0009.jpg', 'temp/temp_0010.jpg', 'tahanovi-biskviti/tahanovi-biskviti_0004.jpg',
+            'temp/temp_0064.jpg'}
 COURSE_DOCS = {'keto-deserta-10', 'balans', 'burgers', 'pasta-vol1', 'french-desserts', 'sladki-izkusheniya-toni', 'pink-yellow-desserts'}
 
 
@@ -94,7 +114,7 @@ def is_title_candidate(b, doc):
         return False
     if doc in COURSE_DOCS:  # pdf_courses.py слага Heading2 само на истински заглавия
         return s == 'Heading2'
-    if len(x) > 110 or len(x) < 3 or x.endswith(':') or GENERIC_SUB.match(x.lower()) or JUNK.search(x):
+    if len(x) > 110 or len(x) < 3 or x.endswith(':') or (GENERIC_SUB.match(x.lower()) and (len(x.split()) <= 3 or re.match(r'^(за|на)\s', x.lower()))) or JUNK.search(x):
         return False
     if doc == 'zakuska' and s == 'Heading2':
         return False
@@ -104,7 +124,9 @@ def is_title_candidate(b, doc):
         return False
     if doc == 'zakuska' and s != '01Caption':
         return False
-    if x.lower() in ('инструкции', 'бележки', 'рецепта', 'продукти', 'съставки'):
+    if re.fullmatch(r'(\dx)+', x.lower()) or re.match(r'^(ingredients|instructions|print recipe)', x.lower()):
+        return False
+    if x.lower() in ('инструкции', 'бележки', 'рецепта', 'продукти', 'съставки', 'instructions', 'ingredients', 'notes', 'nutrition', 'описание'):
         return False
     return True
 
@@ -128,7 +150,7 @@ def parse_segment(title, blocks):
 
     for b in blocks:
         if b['t'] == 'img':
-            if not b.get('skip'):
+            if not b.get('skip') and b['f'] not in IMG_DROP:
                 imgs.append('images/' + b['f'])
             continue
         x = norm(b['x'])
@@ -258,6 +280,9 @@ def segment(doc, blocks):
                 if cur_title: out.append((cur_sec, cur_title, cur))
                 cur_title, cur = None, []
                 continue
+            nxt_t = next((norm(nb['x']) for nb in blocks[i + 1:i + 4] if nb['t'] == 'p' and norm(nb['x'])), '')
+            if re.match(r'^(оценено на|\d+[.,]\d\d\s?лв)', nxt_t.lower()):
+                continue  # продукт от онлайн магазин, а не заглавие на рецепта
             if b['t'] == 'p' and is_title_candidate({**b, 'x': x}, doc):
                 # снимките точно преди заглавието (без текст между тях) отиват към новата рецепта,
                 # ако предишната вече има снимка
@@ -283,7 +308,64 @@ def segment(doc, blocks):
     return out
 
 
+HIDDEN_EXTRA = re.compile(r'^(prep time|cook time|total time|course|cuisine|keyword|servings|calories|author|време за|порции|подготовка|готвене|общо време|recipe video)', re.I)
+
+
+def subsplit(doc, item):
+    """Разделя сегмент, в който след края на една рецепта (продукти + стъпки) започва друга
+    без заглавен стил: кратък ред-заглавие, последван скоро от „Продукти“/„Ingredients“
+    или от поредица продукти. Снимките точно преди скритото заглавие отиват към новата рецепта."""
+    section, title, blocks = item
+    if doc in COURSE_DOCS:
+        return [item]
+    out, cur_title, cur = [], title, []
+    n_ing = n_steps = 0
+    texts = [(i, norm(b['x'])) for i, b in enumerate(blocks) if b['t'] == 'p']
+    pos = {i: k for k, (i, _) in enumerate(texts)}
+    for i, b in enumerate(blocks):
+        if b['t'] == 'p':
+            x = norm(b['x']); low = x.lower().rstrip(':').strip()
+            cand = (n_ing >= 2 and n_steps >= 1 and 3 <= len(x) <= 70 and '\n' not in x
+                    and not x.endswith(('.', ':', ';', '!', ',')) and not looks_ingredient(x)
+                    and not ING_MARK.match(low) and not STEP_MARK.match(low) and not NOTE_MARK.match(low)
+                    and not (GENERIC_SUB.match(low) and (len(x.split()) <= 3 or re.match(r'^(за|на)\s', low))) and not JUNK.search(x) and not HIDDEN_EXTRA.match(low)
+                    and not re.match(r'^(за|на|с|със|и)\s', low) and not re.match(r'^\d', x)
+                    and not re.match(r'^(хранителна информация|какво ни трябва|top of form|bottom of form|tags|categories|обновена|стъпка|малко преди|под |след |преди |разпреде)', low) and (', който' not in low or 'кекс' in low) and not re.search(r'рецепти$', low)
+                    and not re.match(r'^\S+(ете|айте|ийте|ам|ям|ай|ей)\b', low)
+                    and not (pos[i] + 1 < len(texts) and texts[pos[i] + 1][1][:1].islower())
+                    and x[0].isupper() and len(x.split()) >= 2 and 'продукти' not in low and not x.endswith('?')
+                    and (pos[i] == 0 or len(texts[pos[i] - 1][1]) > 50 or any(c['t'] == 'img' for c in cur[-3:])))
+            if cand:
+                k = pos[i]; nxt = [t for _, t in texts[k + 1:k + 16]]
+                mark = any(ING_MARK.match(t.lower().rstrip(':')) and len(t) < 60 for t in nxt)
+                run, intro = 0, 0
+                for t in nxt[:12]:
+                    if HIDDEN_EXTRA.match(t.lower()) or JUNK.search(t): continue
+                    if looks_ingredient(t): run += 1
+                    elif run == 0 and len(t) > 100 and intro < 4: intro += 1
+                    else: break
+                if mark or run >= 3:
+                    tail = len(cur)
+                    while tail and (cur[tail - 1]['t'] == 'img' or is_button(cur[tail - 1])):
+                        tail -= 1
+                    carry = [c for c in cur[tail:] if c['t'] == 'img']
+                    del cur[tail:]
+                    out.append((section, cur_title, cur))
+                    print('  ↳ скрита рецепта:', repr(title[:50]), '->', repr(x), file=sys.stderr)
+                    cur_title, cur, n_ing, n_steps = x, carry, 0, 0
+                    continue
+            if looks_ingredient(x) or ING_MARK.match(low): n_ing += 1
+            elif n_ing >= 2 and len(x) > 60: n_steps += 1
+        cur.append(b)
+    out.append((section, cur_title, cur))
+    return out
+
+
+TITLE_FIX = {'кекс, който комбинира перфектния вкус на лимон и шамфъстък': 'Кекс с лимон и шамфъстък'}
+
+
 def tidy_title(t):
+    if norm(t).lower() in TITLE_FIX: return TITLE_FIX[norm(t).lower()]
     t = norm(t).replace('\n', ' ').strip(' .-–*')
     t = re.sub(r'^\d{1,2}\s*[.)]\s*', '', t)
     t = re.sub(r'\s*[|–-]\s*(рецепта|recipe).*$', '', t, flags=re.I)
@@ -490,6 +572,19 @@ def slug(s):
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:60] or 'recepta'
 
 
+SHOP_RX = re.compile(r'(\d+[.,]\d\d\s?лв|^оценено на|^top of form|^bottom of form|^количество за|^поръчай|^в наличност|^добави в количката|^изчерпан)', re.I)
+
+
+def mark_shop_images(blocks):
+    """Снимки на продукти от онлайн магазини (до цена, оценка, бутон за поръчка) не са снимки на рецептата."""
+    for i, b in enumerate(blocks):
+        if b['t'] != 'img' or b.get('skip'):
+            continue
+        near = [norm(x['x']) for x in blocks[max(0, i - 3):i + 4] if x['t'] == 'p']
+        if any(SHOP_RX.search(t) for t in near if t):
+            b['skip'] = True
+
+
 def main(blocks_dir, out_path):
     blocks_dir = Path(blocks_dir)
     recs, stats = [], collections.Counter()
@@ -498,7 +593,8 @@ def main(blocks_dir, out_path):
         if not p.exists():
             continue
         blocks = json.load(open(p, encoding='utf-8'))
-        for section, title, seg in segment(doc, blocks):
+        mark_shop_images(blocks)
+        for section, title, seg in [p for it in segment(doc, blocks) for p in subsplit(doc, it)]:
             parsed = parse_segment(title, seg)
             n_ing = sum(len(g['items']) for g in parsed['ingredients'])
             n_st = sum(len(g['items']) for g in parsed['steps'])
@@ -509,7 +605,7 @@ def main(blocks_dir, out_path):
                 stats['skipped_' + doc] += 1
                 continue
             t = tidy_title(title)
-            if re.search(r'\b\d+\s?(l|л|мл|ml)$|^етеричн|трябва да е|^гръцки студено пресован', t.lower()):
+            if re.search(r'^пекат се|\b\d+\s?(l|л|мл|ml)$|^етеричн|трябва да е|^гръцки студено пресован', t.lower()):
                 stats['junk_title'] += 1; continue
             text = ' '.join(i for g in parsed['ingredients'] for i in g['items'])
             cat, sub = categorize(doc, section, t, text + ' ' + t)
@@ -571,6 +667,18 @@ def main(blocks_dir, out_path):
         old = json.load(open(out_path, encoding='utf-8'))
     except (OSError, ValueError):
         old = []
+    # стабилни id: ако стара рецепта сега е вариант на нова, новата наследява старото id
+    old_ids = {r['id'] for r in old}
+    new_ids = {r['id'] for r in final}
+    for o in old:
+        if o['id'] in new_ids: continue
+        for r in final:
+            if r['id'] not in old_ids and any(v['title'] == o['title'] for v in r.get('variants', [])):
+                r['id'] = o['id']; new_ids.add(o['id']); break
+    for r in final:
+        for rx, c, sb in FIX_CATS:
+            if re.search(rx, r['title'].lower()):
+                r['category'], r['subcategory'] = c, sb; break
     keep = {r['id']: r for r in old if r.get('added') or r.get('edited')}
     final = [r for r in final if r['id'] not in keep]
     stats['kept_from_app'] = len(keep)

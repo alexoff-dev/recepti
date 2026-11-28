@@ -223,7 +223,10 @@ function fmtNum(v, mass) {
 const QTY_RX = /^(\s*)((?:\d+\s+\d\/\d)|(?:\d+\/\d+)|(?:\d*[.,]?\d+(?:\s*[½¼¾⅓⅔⅛])?)|[½¼¾⅓⅔⅛])(\s*[-–]\s*(\d+(?:[.,]\d+)?))?(\s*)(кг|г|гр|g|мл|ml|mL|л|l)?(?![а-яa-z\d.,/½¼¾⅓⅔⅛])/i;
 const MASS_RX = /(\(\s*(?:≈|~|около)?\s*|≈\s*)(\d+(?:[.,]\d+)?)(\s*)(кг|г|гр|g|мл|ml|mL)(?![а-яa-z])/gi;
 function scaleLine(line, f) {
+  line = line.replace(/⁄/g, '/');
   if (f === 1) return line;
+  line = line.replace(/\(≈\s*(\d+(?:[.,]\d+)?)\s*[–-]\s*(\d+(?:[.,]\d+)?)\s*(кг|г|мл)\)/g,
+    (all, a, b, unit) => `(≈${fmtNum(parseNum(a) * f, true)}–${fmtNum(parseNum(b) * f, true)} ${unit})`);
   let out = line.replace(QTY_RX, (all, sp, a, rng, b, sp2, unit) => {
     const mass = !!unit, va = parseNum(a);
     if (isNaN(va)) return all;
@@ -237,7 +240,8 @@ function ingredientsHTML(r, f = 1, pct = false) {
     const p = productFor(i);
     const w = bp?.g?.[gi]?.[ii], isF = bp?.f?.[gi]?.[ii];
     const pc = pct && bp && w ? `<span class="bp ${isF ? 'bp-f' : ''}">${String(Math.round(w / bp.flour * 1000) / 10).replace('.', ',')}%</span>` : '';
-    return `<li>${pc}${esc(scaleLine(i, f))}${p ? ` <a class="shop" href="#/shops/${enc(p.name)}" title="Къде да купя: ${esc(p.name)}">🛒</a>` : ''}</li>`;
+    const txt = esc(scaleLine(i, f)).replace(/\s?\(≈[^)]*\)/g, m => `<span class="gw">${m}</span>`);
+    return `<li>${pc}${txt}${p ? ` <a class="shop" href="#/shops/${enc(p.name)}" title="Къде да купя: ${esc(p.name)}">🛒</a>` : ''}</li>`;
   }).join('')}</ul>`).join('');
 }
 function scalerHTML(r) {
@@ -246,7 +250,11 @@ function scalerHTML(r) {
     <button class="btn btn-small" data-sc="-">−</button><input id="scF" type="number" min="0.1" step="0.25" value="1" inputmode="decimal" aria-label="Множител"><span>×</span><button class="btn btn-small" data-sc="+">+</button>
     ${r.bp ? `<label class="sc-fl">брашно <input id="scFl" type="number" min="1" step="10" value="${r.bp.flour}" inputmode="numeric"> г</label>
       <label class="sc-pct"><input type="checkbox" id="scPct"> % от брашното</label>` : ''}
+    ${JSON.stringify(r.ingredients || []).includes('(≈') ? `<label class="sc-pct" title="Показва грамажа до чашите"><input type="checkbox" id="scGw"${showGrams() ? ' checked' : ''}> грамаж</label>` : ''}
   </div>`;
+}
+function showGrams() {
+  try { return localStorage.getItem('showGrams') !== '0'; } catch { return true; }
 }
 function bindScaler(r) {
   const box = $('#scaler'); if (!box) return;
@@ -268,6 +276,12 @@ function bindScaler(r) {
   fI.oninput = () => { const v = parseFloat(String(fI.value).replace(',', '.')); if (v > 0) apply(v, 'f'); };
   if (flI) flI.oninput = () => { const v = parseFloat(flI.value); if (v > 0) apply(v / r.bp.flour, 'fl'); };
   if (pI) pI.onchange = () => apply(cur, 'pct');
+  const gI = $('#scGw');
+  ing.classList.toggle('hide-gw', !!gI && !gI.checked);
+  if (gI) gI.onchange = () => {
+    try { localStorage.setItem('showGrams', gI.checked ? '1' : '0'); } catch {}
+    ing.classList.toggle('hide-gw', !gI.checked);
+  };
 }
 function recipeBody(r, main = false) {
   return `<div class="cols">

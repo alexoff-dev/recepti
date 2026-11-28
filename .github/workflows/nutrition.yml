@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python3 tools/nutrition.py data/recipes.json
+      - run: python3 tools/metric.py data/recipes.json && python3 tools/nutrition.py data/recipes.json
       - name: Commit if changed
         run: |
           if git diff --quiet data/recipes.json; then echo "Няма промени"; exit 0; fi
