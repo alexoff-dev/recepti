@@ -219,6 +219,7 @@ function viewGI() {
     <span>ГН (гликемичен товар) на порция: ≤10 нисък, 11–19 среден, ≥20 висок</span></div>
     <p class="muted" style="font-size:.85em">Стойностите са проверени спрямо международните таблици (Atkinson и сътр., Diabetes Care 2008 и AJCN 2021) и базата на Университета в Сидни. Поправените и добавените са отбелязани в колоната „Бележка“. ГИ варира според сорта, зрелостта и начина на приготвяне.</p>
     <div class="gi-tools"><input id="giq" type="search" placeholder="Търси продукт…" value="${esc(st.q)}">
+      <select id="gis" class="gi-sort-sel"><option value="name">Подреди: по име</option><option value="gi">по ГИ (нисък → висок)</option><option value="group">по група</option></select>
       <select id="gig"><option value="">Всички групи</option>${groups.map(g => `<option ${g === st.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
     <div style="overflow-x:auto"><table class="gi"><thead><tr>
       <th data-s="name">Продукт</th><th data-s="gi">ГИ</th><th data-s="gl">ГН / порция</th><th data-s="carbs_serving">Въглехидрати / порция</th><th data-s="group">Група</th><th>Бележка / източник</th>
@@ -241,6 +242,7 @@ function viewGI() {
   draw();
   $('#giq').oninput = (e) => { st.q = e.target.value; draw(); };
   $('#gig').onchange = (e) => { st.group = e.target.value; draw(); };
+  $('#gis').value = st.sort; $('#gis').onchange = (e) => { st.sort = e.target.value; st.dir = 1; draw(); };
   m.querySelectorAll('th[data-s]').forEach(th => th.onclick = () => {
     st.dir = st.sort === th.dataset.s ? -st.dir : 1; st.sort = th.dataset.s; draw();
   });

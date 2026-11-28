@@ -93,7 +93,7 @@ img{max-width:100%;display:block}
 .gi-tools input,.gi-tools select{padding:.5em .8em;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
 table.gi{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
 table.gi th,table.gi td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:.92em;vertical-align:top}
-table.gi th{background:var(--accent-soft);cursor:pointer;user-select:none;position:sticky;top:58px}
+table.gi th{background:var(--accent-soft);cursor:pointer;user-select:none}
 .gi-badge{display:inline-block;min-width:2.4em;text-align:center;padding:1px 6px;border-radius:6px;color:#fff;font-weight:600}
 .gi-low{background:var(--gi-low)} .gi-mid{background:var(--gi-mid)} .gi-high{background:var(--gi-high)}
 .legend{display:flex;gap:14px;font-size:.85em;color:var(--muted);flex-wrap:wrap}
@@ -119,6 +119,15 @@ table.gi th{background:var(--accent-soft);cursor:pointer;user-select:none;positi
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:50;box-shadow:var(--shadow)}
 
 @media (max-width:860px){
+  table.gi thead{display:none}
+  table.gi,table.gi tbody,table.gi tr,table.gi td{display:block;width:100%}
+  table.gi tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.gi td{border:0;padding:2px 0}
+  table.gi td:nth-child(2)::before{content:"ГИ: ";color:var(--muted)}
+  table.gi td:nth-child(3)::before{content:"ГН / порция: ";color:var(--muted)}
+  table.gi td:nth-child(4)::before{content:"Въглехидрати / порция: ";color:var(--muted)}
+  table.gi td:nth-child(5)::before{content:"Група: ";color:var(--muted)}
+  .gi-sort{display:flex}
   .only-mobile{display:block}
   .topbar{flex-wrap:wrap;padding:8px 12px;gap:8px}
   .search-wrap{order:5;flex-basis:100%;max-width:none}
