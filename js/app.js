@@ -204,9 +204,77 @@ function groupsHTML(groups, ordered) {
   };
   return (groups || []).map(g => `${g.group ? `<h4>${esc(g.group)}</h4>` : ''}<${tag}>${g.items.map(li).join('')}</${tag}>`).join('');
 }
-function recipeBody(r) {
+/* ---------- мащабиране и пекарски проценти ---------- */
+const FRAC = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': .125 };
+function parseNum(t) {
+  t = t.trim().replace(',', '.');
+  let m = t.match(/^(\d+)\s+(\d+)\/(\d+)$/); if (m) return +m[1] + m[2] / m[3];
+  m = t.match(/^(\d+)\/(\d+)$/); if (m) return m[1] / m[2];
+  m = t.match(/^(\d*(?:\.\d+)?)\s*([½¼¾⅓⅔⅛])$/); if (m) return (+m[1] || 0) + FRAC[m[2]];
+  return parseFloat(t);
+}
+function fmtNum(v, mass) {
+  if (mass) { v = v >= 100 ? Math.round(v / 5) * 5 : v >= 10 ? Math.round(v) : Math.round(v * 2) / 2; return String(v).replace('.', ','); }
+  const w = Math.floor(v + 1e-9), fr = Math.round((v - w) * 4) / 4;
+  const fs = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾', 1: '' }[fr];
+  const whole = fr === 1 ? w + 1 : w;
+  return (whole ? String(whole) : '') + (fs || '') || '0';
+}
+const QTY_RX = /^(\s*)((?:\d+\s+\d\/\d)|(?:\d+\/\d+)|(?:\d*[.,]?\d+(?:\s*[½¼¾⅓⅔⅛])?)|[½¼¾⅓⅔⅛])(\s*[-–]\s*(\d+(?:[.,]\d+)?))?(\s*)(кг|г|гр|g|мл|ml|mL|л|l)?(?![а-яa-z\d.,/½¼¾⅓⅔⅛])/i;
+const MASS_RX = /(\(\s*(?:≈|~|около)?\s*|≈\s*)(\d+(?:[.,]\d+)?)(\s*)(кг|г|гр|g|мл|ml|mL)(?![а-яa-z])/gi;
+function scaleLine(line, f) {
+  if (f === 1) return line;
+  let out = line.replace(QTY_RX, (all, sp, a, rng, b, sp2, unit) => {
+    const mass = !!unit, va = parseNum(a);
+    if (isNaN(va)) return all;
+    return sp + fmtNum(va * f, mass) + (b ? '–' + fmtNum(parseNum(b) * f, mass) : '') + sp2 + (unit || '');
+  });
+  return out.replace(MASS_RX, (all, pre, n, sp, unit) => pre + fmtNum(parseNum(n) * f, true) + sp + unit);
+}
+function ingredientsHTML(r, f = 1, pct = false) {
+  const bp = r.bp;
+  return (r.ingredients || []).map((g, gi) => `${g.group ? `<h4>${esc(g.group)}</h4>` : ''}<ul>${g.items.map((i, ii) => {
+    const p = productFor(i);
+    const w = bp?.g?.[gi]?.[ii], isF = bp?.f?.[gi]?.[ii];
+    const pc = pct && bp && w ? `<span class="bp ${isF ? 'bp-f' : ''}">${String(Math.round(w / bp.flour * 1000) / 10).replace('.', ',')}%</span>` : '';
+    return `<li>${pc}${esc(scaleLine(i, f))}${p ? ` <a class="shop" href="#/shops/${enc(p.name)}" title="Къде да купя: ${esc(p.name)}">🛒</a>` : ''}</li>`;
+  }).join('')}</ul>`).join('');
+}
+function scalerHTML(r) {
+  return `<div class="scaler" id="scaler">
+    <span class="sc-l">Количество</span>
+    <button class="btn btn-small" data-sc="-">−</button><input id="scF" type="number" min="0.1" step="0.25" value="1" inputmode="decimal" aria-label="Множител"><span>×</span><button class="btn btn-small" data-sc="+">+</button>
+    ${r.bp ? `<label class="sc-fl">брашно <input id="scFl" type="number" min="1" step="10" value="${r.bp.flour}" inputmode="numeric"> г</label>
+      <label class="sc-pct"><input type="checkbox" id="scPct"> % от брашното</label>` : ''}
+  </div>`;
+}
+function bindScaler(r) {
+  const box = $('#scaler'); if (!box) return;
+  const ing = $('#ingList'), fI = $('#scF'), flI = $('#scFl'), pI = $('#scPct');
+  let cur = 1;
+  const apply = (f, from) => {
+    f = Math.max(0.05, f); cur = f;
+    if (from !== 'f') fI.value = Math.round(f * 100) / 100;
+    if (flI && from !== 'fl') flI.value = Math.round(r.bp.flour * f);
+    ing.innerHTML = ingredientsHTML(r, f, pI?.checked);
+    $('#scNote').textContent = (f === 1 ? '' : `Количествата са умножени по ${String(Math.round(f * 100) / 100).replace('.', ',')}. Времената за печене може да се променят при друг размер на формата. `) +
+      (pI?.checked ? `Пекарски проценти: цялото брашно (тъмните) е 100% = ${Math.round(r.bp.flour * f)} г, всяка съставка е процент от него.` : '');
+  };
+  box.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
+    const steps = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    const nx = b.dataset.sc === '+' ? steps.find(x => x > cur + 1e-9) || cur + 1 : [...steps].reverse().find(x => x < cur - 1e-9) || cur / 2;
+    apply(nx);
+  });
+  fI.oninput = () => { const v = parseFloat(String(fI.value).replace(',', '.')); if (v > 0) apply(v, 'f'); };
+  if (flI) flI.oninput = () => { const v = parseFloat(flI.value); if (v > 0) apply(v / r.bp.flour, 'fl'); };
+  if (pI) pI.onchange = () => apply(cur, 'pct');
+}
+function recipeBody(r, main = false) {
   return `<div class="cols">
-      <section class="ing"><h3>Продукти${r.servings ? ` <span class="muted">(${esc(r.servings)})</span>` : ''}</h3>${groupsHTML(r.ingredients) || '<p class="muted">—</p>'}</section>
+      <section class="ing"><h3>Продукти${r.servings ? ` <span class="muted">(${esc(r.servings)})</span>` : ''}</h3>
+        ${main && r.ingredients?.length ? scalerHTML(r) : ''}
+        <div id="${main ? 'ingList' : ''}">${(main ? ingredientsHTML(r) : groupsHTML(r.ingredients)) || '<p class="muted">—</p>'}</div>
+        ${main ? '<p class="hint" id="scNote"></p>' : ''}</section>
       <section class="steps"><h3>Приготвяне</h3>${groupsHTML(r.steps, true) || '<p class="muted">—</p>'}</section>
     </div>
     ${r.notes ? `<div class="notes"><strong>Бележки и съвети.</strong> ${esc(r.notes).replace(/\n/g, '<br>')}</div>` : ''}`;
@@ -228,7 +296,7 @@ function viewRecipe(id) {
     ${imgs.length ? `<div class="hero"><img id="heroImg" src="${esc(imgs[0])}" alt="${esc(r.title)}"></div>` : ''}
     ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((s, i) => `<img src="${esc(s)}" data-i="${i}" class="${i ? '' : 'on'}" loading="lazy" alt="">`).join('')}</div>` : ''}
     ${r.intro ? `<p>${esc(r.intro)}</p>` : ''}
-    ${recipeBody(r)}
+    ${recipeBody(r, true)}
     ${nutritionHTML(r.nutrition)}
     ${ninjaHTML(r.ninja)}
     ${r.variants?.length ? `<div class="variants"><h3>Други варианти (${r.variants.length})</h3>
@@ -237,6 +305,7 @@ function viewRecipe(id) {
         ${recipeBody(v)}</details>`).join('')}</div>` : ''}
     ${r.source ? `<div class="src">Източник: ${esc(r.source)}</div>` : ''}
   </article>`;
+  bindScaler(r);
   $('#bk').onclick = () => { toggleBook(r.id); viewRecipe(id); };
   document.querySelectorAll('.recipe > .thumbs img').forEach(t => t.onclick = () => {
     $('#heroImg').src = t.src; document.querySelectorAll('.recipe > .thumbs img').forEach(x => x.classList.toggle('on', x === t));

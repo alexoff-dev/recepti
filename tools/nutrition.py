@@ -317,15 +317,45 @@ def compute(recipe):
     return res
 
 
+FLOUR = re.compile(r'\bбрашно\b|семолина|\bгрис\b|нишесте', re.I)
+
+
+def bakers(recipe):
+    """Пекарски проценти: грамове на всеки ред и кои редове са брашно (основата = 100%)."""
+    gs, fs, n, known, flour = [], [], 0, 0, 0
+    for g in recipe.get('ingredients', []):
+        row_g, row_f = [], []
+        for line in g['items']:
+            m = re.match(r'^\s*(?:около\s+)?(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?\s*(кг|г|гр|g|мл|ml|л)\b\.?', line.lower().replace('⁄', '/'))
+            if m:
+                a = float(m.group(1).replace(',', '.')); b = float(m.group(2).replace(',', '.')) if m.group(2) else a
+                w = (a + b) / 2 * (1000 if m.group(3) in ('кг', 'л') else 1)
+            else:
+                w, _ = grams_for(line)
+            is_fl = bool(FLOUR.search(line)) and not re.search(r'за поръсване|за разточване|набрашн|за формата|по желание', line.lower())
+            n += 1
+            if w is not None and w > 0: known += 1
+            else: w = None
+            if is_fl and w: flour += w
+            row_g.append(round(w, 1) if w else None); row_f.append(1 if is_fl and w else 0)
+        gs.append(row_g); fs.append(row_f)
+    if flour < 50 or not n or known / n < 0.6:
+        return None
+    return {'flour': round(flour), 'g': gs, 'f': fs}
+
+
 def main(path):
     recipes = json.load(open(path, encoding='utf-8'))
-    n = 0
+    n = nb = 0
     for r in recipes:
         nut = compute(r)
         if nut: r['nutrition'] = nut; n += 1
         else: r.pop('nutrition', None)
+        bp = bakers(r)
+        if bp: r['bp'] = bp; nb += 1
+        else: r.pop('bp', None)
     json.dump(recipes, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'хранителни стойности за {n} от {len(recipes)} рецепти')
+    print(f'хранителни стойности за {n} от {len(recipes)} рецепти, пекарски проценти за {nb}')
 
 
 if __name__ == '__main__':
