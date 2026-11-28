@@ -221,12 +221,12 @@ const NUT_ROWS = [['kcal', 'Енергия', 'kcal'], ['protein', 'Белтъч�
 function nutritionHTML(n) {
   if (!n?.total) return '';
   const part = n.per_serving || n.per_100g;
-  const head = n.per_serving ? `на порция (1/${n.servings})` : 'на 100 г';
+  const head = n.per_serving ? `на порция<small>1/${n.servings} от рецептата</small>` : 'на 100 г<small>&nbsp;</small>';
   const fmt = (v) => v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('bg');
   return `<div class="nutri"><h3>Хранителни стойности <span class="muted">(ориентировъчно)</span></h3>
-    <table><thead><tr><th></th><th>${head}</th><th>общо (≈${fmt(n.total.weight)} г)</th></tr></thead><tbody>
+    <table><thead><tr><th></th><th>${head}</th><th>общо<small>≈${fmt(n.total.weight)} г</small></th></tr></thead><tbody>
     ${NUT_ROWS.map(([k, l, u]) => `<tr><td>${l}</td><td>${fmt(part[k])} ${u}</td><td>${fmt(n.total[k])} ${u}</td></tr>`).join('')}
-    ${n.gi != null ? `<tr class="gi-row"><td>Гликемичен индекс (ГИ)</td><td colspan="2"><span class="gi-badge ${giClass(n.gi)}">${n.gi} · ${giWord(n.gi)}</span></td></tr>` : ''}
+    ${n.gi != null ? `<tr class="gi-row"><td>Гликемичен индекс (ГИ)</td><td><span class="gi-badge ${giClass(n.gi)}">${n.gi}</span></td><td>${giWord(n.gi)}</td></tr>` : ''}
     ${part.gl != null ? `<tr><td>Гликемичен товар (ГН)</td><td><span class="gi-badge ${glClass(part.gl, !!n.per_serving)}">${fmt(part.gl)}</span></td><td>${fmt(n.gl_total)}</td></tr>` : ''}
     </tbody></table>
     <p class="hint">Изчислено от продуктите и количествата по данни на USDA. ГИ на ястието е среднопретеглен по усвоимите въглехидрати на продуктите (Atkinson 2021, Sydney GI database). Мазнините, белтъчините и фибрите обикновено го понижават още, а при малко въглехидрати по-показателен е гликемичният товар (ГН ≤ 10 нисък, 11–19 среден, ≥ 20 висок на порция). Подсладители като еритритол не се броят към нетните въглехидрати.${n.unknown?.length ? ` Не са включени: ${n.unknown.map(esc).join('; ')}.` : ''}</p></div>`;

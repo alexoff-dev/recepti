@@ -156,3 +156,18 @@ table.gi th{background:var(--accent-soft);cursor:pointer;user-select:none}
 .shop-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px}
 .shop-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 a.shop{text-decoration:none;font-size:.9em}
+/* хранителна таблица: сбита на тесни екрани */
+.nutri table{table-layout:fixed}
+.nutri th:first-child,.nutri td:first-child{width:46%}
+.nutri th small{display:block;font-weight:400;font-size:.8em;color:var(--muted);white-space:nowrap}
+.nutri th{vertical-align:bottom}
+@media (max-width:480px){
+  .nutri{padding:10px 10px;margin-left:-4px;margin-right:-4px}
+  .nutri table{font-size:.9em}
+  .nutri th,.nutri td{padding:5px 4px}
+  .nutri th:first-child,.nutri td:first-child{width:42%}
+  .nutri .hint{font-size:.85em}
+}
+@media (max-width:340px){ .nutri table{font-size:.82em} }
+.row2>*,.picker,.picker label{min-width:0}
+.form input,.form select,.form textarea{max-width:100%;min-width:0;box-sizing:border-box}
