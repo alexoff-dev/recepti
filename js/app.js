@@ -181,13 +181,23 @@ function bindBookButtons(root) {
     const on = inBook(b.dataset.book); b.classList.toggle('on', on); b.textContent = on ? '✓' : '+';
   });
 }
+// Начална страница: случаен ред при всяко отваряне (рецептите със снимка първи); редът се пази до следващо разбъркване.
+function shuffleHome() {
+  S.rnd = new Map(S.recipes.map(r => [r.id, Math.random() + (r.images?.length ? 0 : 1)]));
+}
 function viewList(cat, sub) {
   renderSidebar(cat, sub);
-  const list = filtered(cat, sub);
+  let list = filtered(cat, sub);
+  const home = !cat && !sub && !S.q && !S.favOnly;
+  if (home) {
+    if (!S.rnd || S.rnd.size !== S.recipes.length) shuffleHome();
+    list = [...list].sort((x, y) => (S.rnd.get(x.id) ?? 9) - (S.rnd.get(y.id) ?? 9));
+  }
   const title = S.favOnly ? 'Любими рецепти' : sub || cat || (S.q ? 'Резултати' : 'Всички рецепти');
   const m = $('#main');
   m.innerHTML = `<div class="list-head"><h1>${esc(title)}</h1>
       <div><span class="muted">${list.length} рецепти</span>
+      ${home ? `<button class="btn btn-small" id="shuf" title="Покажи други рецепти">🔀 Разбъркай</button>` : ''}
       ${list.length ? `<button class="btn btn-small" id="addAll">+ Всички в книгата</button>` : ''}</div></div>
     <div class="gi-filters">
       ${[['gi', 'ГИ', S.giF], ['gl', 'ГН', S.glF]].map(([k, label, set]) => `<div class="gf"><span class="gf-l" title="${k === 'gi' ? 'Гликемичен индекс' : 'Гликемичен товар (на порция или на 100 г)'}">${label}</span>${['low', 'mid', 'high'].map(lv =>
@@ -203,6 +213,7 @@ function viewList(cat, sub) {
     set.has(lv) ? set.delete(lv) : set.add(lv); S.shown = PAGE; viewList(cat, sub);
   });
   $('#gfClear')?.addEventListener('click', () => { S.giF.clear(); S.glF.clear(); viewList(cat, sub); });
+  $('#shuf')?.addEventListener('click', () => { shuffleHome(); S.shown = PAGE; viewList(cat, sub); window.scrollTo(0, 0); });
   $('#more')?.addEventListener('click', () => { S.shown += PAGE * 2; viewList(cat, sub); });
   $('#addAll')?.addEventListener('click', () => {
     const add = list.map(r => r.id).filter(id => !inBook(id));
