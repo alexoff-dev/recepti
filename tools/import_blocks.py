@@ -19,10 +19,11 @@ SRC_NAMES = {
     'tahanovi-biskviti': 'Таханови бисквити с орехи и канела.docx',
     'teleshki-kyuftenca': 'Телешки кюфтенца с пармезан и сушени домати плюс Ризото от Киноа.docx',
     'zonata-esen': 'Зоната-есен.docx',
+    'deserti-pdf': 'Десерти.pdf',
 }
 # Ред на обработка = приоритет при дубликати (по-подредените файлове първо)
 ORDER = ['zakuska', 'zdravoslovni', 'deserti', 'teleshki-kyuftenca', 'sos-domati', 'palachinki', 'insanity-burger',
-         'burgeri-bbq', 'sodena-pitka', 'barcheta', 'tahanovi-biskviti', 'bbq', 'zonata-esen', 'temp']
+         'burgeri-bbq', 'sodena-pitka', 'barcheta', 'tahanovi-biskviti', 'bbq', 'zonata-esen', 'temp', 'deserti-pdf']
 
 ZDR_SECTIONS = {'предястия': 'Предястия и разядки', 'салати': 'Салати', 'супи': 'Супи', 'основни': 'Основни ястия',
                 'тестени': 'Тестени и хляб', 'десерти': 'Десерти', 'статии': 'Статии'}
@@ -307,7 +308,7 @@ def categorize(doc, section, title, text):
     t = key(title)
     if doc == 'zakuska':
         cat = 'Закуски'
-    elif doc == 'deserti':
+    elif doc in ('deserti', 'deserti-pdf'):
         cat = 'Десерти'
         if not re.search(CAT_RULES[4][1], t) and not re.search(r'сладк|кейк|пасти|рул|фунийк|ябълк|круш|боровинк|малин|ягод|шоколад|какао|кокос|канел|ванил|карамел|мед', t):
             cat = next(c for c, rx in CAT_RULES if re.search(rx, t))
@@ -499,10 +500,13 @@ def main(blocks_dir, out_path):
         groups[core_title(r['title'])].append(r)
     final = []
     for k, rs in groups.items():
-        rs.sort(key=completeness, reverse=True)
+        rs.sort(key=lambda x: (x['source'] != 'Десерти.pdf', completeness(x)), reverse=True)
         uniq = []
         for r in rs:
             dup = next((u for u in uniq if jacc(ing_set(u), ing_set(r)) > 0.75), None)
+            # Десерти.pdf е по-стар експорт на същата книга: съвпадащо заглавие = дубликат
+            if not dup and r['source'] == 'Десерти.pdf' and uniq:
+                dup = uniq[0]
             if dup:
                 stats['duplicates_removed'] += 1
                 for im in r['images']:

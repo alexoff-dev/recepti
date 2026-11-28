@@ -8,7 +8,7 @@ const CATEGORY_ICON = { 'Закуски': '🥞', 'Предястия и раз�
 const PAGE = 60;
 
 const S = {
-  recipes: [], byId: new Map(), gi: [], config: {},
+  recipes: [], byId: new Map(), gi: [], config: {}, products: [],
   q: '', tags: new Set(), shown: PAGE,
   book: loadJSON('recepti.book', []),
 };
@@ -39,8 +39,13 @@ function indexRecipes() {
 }
 
 async function init() {
-  [S.recipes, S.gi, S.config] = await Promise.all([
-    fetchJSON('data/recipes.json', []), fetchJSON('data/gi.json', []), fetchJSON('data/config.json', {})]);
+  [S.recipes, S.gi, S.config, S.products] = await Promise.all([
+    fetchJSON('data/recipes.json', []), fetchJSON('data/gi.json', []), fetchJSON('data/config.json', {}), fetchJSON('data/products.json', [])]);
+  for (const p of S.products) {
+    p.name = p.name.replace(/\s+/g, ' ').trim();
+    const words = norm(p.name).split(/[^a-zа-я0-9]+/).filter(w => w.length >= 4);
+    p._stems = words.length && words.length <= 3 ? words.map(w => w.slice(0, 5)) : null;
+  }
   indexRecipes();
   S.book = S.book.filter(id => S.byId.has(id));
   updateBookCount();
@@ -103,7 +108,7 @@ function renderSidebar(cat, sub) {
       h += `<button class="tag ${S.tags.has(t) ? 'on' : ''}" data-tag="${esc(t)}">${esc(t)} <span class="muted">${n}</span></button>`;
     h += '</div>';
   }
-  h += `<h4>Още</h4><a class="cat" href="#/gi">📊 Гликемичен индекс</a><a class="cat" href="#/settings">⚙️ Настройки</a>`;
+  h += `<h4>Още</h4><a class="cat" href="#/gi">📊 Гликемичен индекс</a><a class="cat" href="#/shops">🛒 Къде да купя</a><a class="cat" href="#/settings">⚙️ Настройки</a>`;
   const sb = $('#sidebar'); sb.innerHTML = h;
   sb.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
     const t = b.dataset.tag; S.tags.has(t) ? S.tags.delete(t) : S.tags.add(t); S.shown = PAGE; render();
@@ -156,9 +161,21 @@ function viewList(cat, sub) {
 }
 
 /* ---------- recipe ---------- */
+function productFor(line) {
+  const words = norm(line).split(/[^a-zа-я0-9]+/);
+  let best = null;
+  for (const p of S.products) {
+    if (p._stems && p._stems.every(st => words.some(w => w.startsWith(st))) && (!best || p._stems.length > best._stems.length)) best = p;
+  }
+  return best;
+}
 function groupsHTML(groups, ordered) {
   const tag = ordered ? 'ol' : 'ul';
-  return (groups || []).map(g => `${g.group ? `<h4>${esc(g.group)}</h4>` : ''}<${tag}>${g.items.map(i => `<li>${esc(i)}</li>`).join('')}</${tag}>`).join('');
+  const li = (i) => {
+    const p = !ordered && productFor(i);
+    return `<li>${esc(i)}${p ? ` <a class="shop" href="#/shops/${enc(p.name)}" title="Къде да купя: ${esc(p.name)}">🛒</a>` : ''}</li>`;
+  };
+  return (groups || []).map(g => `${g.group ? `<h4>${esc(g.group)}</h4>` : ''}<${tag}>${g.items.map(li).join('')}</${tag}>`).join('');
 }
 function recipeBody(r) {
   return `<div class="cols">
@@ -185,6 +202,7 @@ function viewRecipe(id) {
     ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((s, i) => `<img src="${esc(s)}" data-i="${i}" class="${i ? '' : 'on'}" loading="lazy" alt="">`).join('')}</div>` : ''}
     ${r.intro ? `<p>${esc(r.intro)}</p>` : ''}
     ${recipeBody(r)}
+    ${nutritionHTML(r.nutrition)}
     ${ninjaHTML(r.ninja)}
     ${r.variants?.length ? `<div class="variants"><h3>Други варианти (${r.variants.length})</h3>
       ${r.variants.map(v => `<details><summary>${esc(v.title || r.title)}${v.source ? ` <span class="muted">· ${esc(v.source)}</span>` : ''}</summary>
@@ -198,6 +216,19 @@ function viewRecipe(id) {
   });
 }
 
+const NUT_ROWS = [['kcal', 'Енергия', 'kcal'], ['protein', 'Белтъчини', 'г'], ['fat', 'Мазнини', 'г'], ['carbs', 'Въглехидрати', 'г'],
+  ['fiber', 'Фибри', 'г'], ['net_carbs', 'Нетни въглехидрати', 'г']];
+function nutritionHTML(n) {
+  if (!n?.total) return '';
+  const part = n.per_serving || n.per_100g;
+  const head = n.per_serving ? `на порция (1/${n.servings})` : 'на 100 г';
+  const fmt = (v) => v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('bg');
+  return `<div class="nutri"><h3>Хранителни стойности <span class="muted">(ориентировъчно)</span></h3>
+    <table><thead><tr><th></th><th>${head}</th><th>общо (≈${fmt(n.total.weight)} г)</th></tr></thead><tbody>
+    ${NUT_ROWS.map(([k, l, u]) => `<tr><td>${l}</td><td>${fmt(part[k])} ${u}</td><td>${fmt(n.total[k])} ${u}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="hint">Изчислено от продуктите и количествата по данни на USDA. Подсладители като еритритол не се броят към нетните въглехидрати.${n.unknown?.length ? ` Не са включени: ${n.unknown.map(esc).join('; ')}.` : ''}</p></div>`;
+}
 function ninjaHTML(n) {
   if (!n || !(n.steps?.length || n.program)) return '';
   const facts = [['Програма', n.program], ['Температура', n.temp], ['Време', n.time], ['Налягане', n.pressure], ['Аксесоар', n.accessory]].filter(x => x[1]);
@@ -314,19 +345,83 @@ function resizeImage(file, max = 1000, q = 0.8) {
     im.onerror = fail; im.src = URL.createObjectURL(file);
   });
 }
+/* Избор на категория/подкатегория от списък, с нова стойност и преименуване на съществуваща
+   (преименуването се прилага към всички рецепти при запис). */
+function categoryPickers(r) {
+  const st = { cat: r?.category || '', sub: r?.subcategory || '', ren: [] }; // ren: [{kind, cat, from, to}]
+  const renamed = (kind, cat, v) => { for (const x of st.ren) if (x.kind === kind && x.from === v && (kind === 'cat' || x.cat === cat)) v = x.to; return v; };
+  const catList = () => [...new Set([...CATEGORY_ORDER, ...S.recipes.map(x => x.category)].filter(Boolean).map(c => renamed('cat', '', c)))];
+  const origCat = (c) => { for (const x of st.ren) if (x.kind === 'cat' && x.to === c) return x.from; return c; };
+  const subList = (cat) => [...new Set(S.recipes.filter(x => x.category === origCat(cat) && x.subcategory)
+    .map(x => renamed('sub', origCat(cat), x.subcategory)))].sort((a, b) => a.localeCompare(b, 'bg'));
+  const count = (kind, cat, v) => S.recipes.filter(x => kind === 'cat' ? x.category === v : x.category === cat && x.subcategory === v).length;
+
+  function draw(kind) {
+    const el = $(kind === 'cat' ? '#pkCat' : '#pkSub');
+    const cur = kind === 'cat' ? st.cat : st.sub;
+    const list = kind === 'cat' ? catList() : subList(st.cat);
+    if (cur && !list.includes(cur)) list.push(cur);
+    const label = kind === 'cat' ? 'Категория' : 'Подкатегория';
+    el.innerHTML = `<label>${label}<select>
+        ${kind === 'sub' ? `<option value="" ${!cur ? 'selected' : ''}>— без подкатегория —</option>` : ''}
+        ${list.map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+        <option value="__new">➕ Нова ${kind === 'cat' ? 'категория' : 'подкатегория'}…</option></select></label>
+      <div class="pk-row" hidden><input placeholder="Ново име"><button type="button" class="btn ok">OK</button><button type="button" class="btn no">Отказ</button></div>
+      ${cur ? `<button type="button" class="linkbtn ren">✏️ Преименувай „${esc(cur)}“</button>` : ''}`;
+    const sel = $('select', el), row = $('.pk-row', el), inp = $('input', row);
+    let mode = '';
+    const open = (m) => { mode = m; row.hidden = false; inp.value = m === 'ren' ? cur : ''; inp.placeholder = m === 'ren' ? 'Поправено име' : `Име на новата ${kind === 'cat' ? 'категория' : 'подкатегория'}`; inp.focus(); };
+    sel.onchange = () => {
+      if (sel.value === '__new') return open('new');
+      if (kind === 'cat') { st.cat = sel.value; st.sub = ''; draw('cat'); draw('sub'); } else { st.sub = sel.value; draw('sub'); }
+    };
+    $('.ren', el)?.addEventListener('click', () => open('ren'));
+    $('.no', row).onclick = () => draw(kind);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('.ok', row).click(); } };
+    $('.ok', row).onclick = () => {
+      const v = inp.value.trim().replace(/\s+/g, ' ');
+      if (!v) return;
+      if (mode === 'ren' && v !== cur) {
+        const from = kind === 'cat' ? origCat(cur) : cur;
+        const cat = origCat(st.cat);
+        const prev = st.ren.find(x => x.kind === kind && x.to === cur && (kind === 'cat' || x.cat === cat));
+        if (prev) prev.to = v; else st.ren.push({ kind, cat, from, to: v });
+        const n = count(kind, cat, from);
+        toast(`„${cur}“ → „${v}“ в ${n} ${n === 1 ? 'рецепта' : 'рецепти'} при запис`, 4000);
+      }
+      if (kind === 'cat') { st.cat = v; if (mode === 'new') st.sub = ''; } else st.sub = v;
+      draw('cat'); draw('sub');
+    };
+  }
+  draw('cat'); draw('sub');
+  return {
+    value: () => ({ category: st.cat, subcategory: st.sub }),
+    applyRenames(list) {
+      for (const x of st.ren) for (const rec of list) {
+        if (x.kind === 'cat' && rec.category === x.from) rec.category = x.to;
+        if (x.kind === 'sub' && rec.category === x.cat && rec.subcategory === x.from) rec.subcategory = x.to;
+      }
+      // подкатегориите с преименувана категория
+      for (const x of st.ren.filter(x => x.kind === 'sub')) {
+        const c = st.ren.find(y => y.kind === 'cat' && y.from === x.cat);
+        if (c) for (const rec of list) if (rec.category === c.to && rec.subcategory === x.from) rec.subcategory = x.to;
+      }
+    },
+    renameNote: () => st.ren.length ? ' (преименувано: ' + st.ren.map(x => `${x.from} → ${x.to}`).join(', ') + ')' : '',
+  };
+}
+
 function viewEdit(id) {
   renderSidebar();
   const r = id ? S.byId.get(id) : null;
-  const cats = [...new Set([...CATEGORY_ORDER, ...S.recipes.map(x => x.category)])].filter(Boolean);
-  const subs = [...new Set(S.recipes.map(x => x.subcategory).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bg'));
   const newImgs = [];
   const m = $('#main');
   m.innerHTML = `<h1>${r ? 'Редактиране' : 'Нова рецепта'}</h1>
     <form class="form" id="f">
       <label>Заглавие<input name="title" required value="${esc(r?.title)}"></label>
       <div class="row2">
-        <label>Категория<select name="category">${cats.map(c => `<option ${c === (r?.category) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-        <label>Подкатегория<input name="subcategory" list="subs" value="${esc(r?.subcategory)}" placeholder="напр. Торти"><datalist id="subs">${subs.map(s => `<option>${esc(s)}</option>`).join('')}</datalist></label>
+        <div class="picker" id="pkCat"></div>
+        <div class="picker" id="pkSub"></div>
       </div>
       <div class="row2">
         <label>Порции<input name="servings" value="${esc(r?.servings)}" placeholder="напр. 8 парчета"></label>
@@ -358,6 +453,7 @@ function viewEdit(id) {
     </form>`;
   const cfg = GH.settings(S.config);
   if (!cfg.token) $('#ghhint').innerHTML = 'За да се записва, въведи GitHub ключ в <a href="#/settings">Настройки</a> (еднократно за това устройство).';
+  const pick = categoryPickers(r);
   $('#imgs').onchange = async (e) => {
     for (const f of e.target.files) {
       const data = await resizeImage(f); newImgs.push(data);
@@ -384,7 +480,7 @@ function viewEdit(id) {
     const fd = new FormData(e.target);
     const rec = {
       ...(r || {}),
-      title: fd.get('title').trim(), category: fd.get('category'), subcategory: fd.get('subcategory').trim(),
+      title: fd.get('title').trim(), category: pick.value().category, subcategory: pick.value().subcategory,
       servings: fd.get('servings').trim(), time: fd.get('time').trim(),
       tags: fd.get('tags').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
       ingredients: textToGroups(fd.get('ingredients')), steps: textToGroups(fd.get('steps')), notes: fd.get('notes').trim(),
@@ -397,6 +493,7 @@ function viewEdit(id) {
       if (!rec.tags.includes('ninja foodi')) rec.tags.push('ninja foodi');
     } else { delete rec.ninja; rec.tags = rec.tags.filter(t => t !== 'ninja foodi'); }
     delete rec._search;
+    if (!rec.category) { toast('Избери или въведи категория'); return; }
     try {
       const savedId = await persist((list, files) => {
         if (!r) {
@@ -411,8 +508,9 @@ function viewEdit(id) {
         });
         const i = list.findIndex(x => x.id === rec.id);
         if (i >= 0) list[i] = rec; else list.push(rec);
+        pick.applyRenames(list);
         return rec.id;
-      }, `${r ? 'Редакция' : 'Нова рецепта'}: ${rec.title}`);
+      }, `${r ? 'Редакция' : 'Нова рецепта'}: ${rec.title}${pick.renameNote()}`);
       location.hash = `#/r/${enc(savedId)}`;
     } catch {}
   };
@@ -424,6 +522,26 @@ function viewEdit(id) {
       location.hash = '#/';
     } catch {}
   });
+}
+
+/* ---------- магазини ---------- */
+function viewShops(focus) {
+  renderSidebar();
+  const m = $('#main');
+  m.innerHTML = `<h1>Къде да купя</h1>
+    <p class="muted">Продукти за кето и безглутенови рецепти и магазините, в които се продават (от списъка в Produkti.xlsx).</p>
+    <div class="gi-tools"><input id="shq" placeholder="Търси продукт или магазин…" value="${esc(focus || '')}"></div>
+    <div id="shl" class="shops"></div>`;
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  const draw = () => {
+    const q = norm($('#shq').value.trim());
+    const list = S.products.filter(p => !q || norm(p.name + ' ' + p.links.map(l => l.shop).join(' ')).includes(q));
+    $('#shl').innerHTML = list.length ? list.map(p => `<div class="shop-item">
+        <strong>${esc(p.name)}</strong>
+        <div class="shop-links">${p.links.map(l => `<a class="tag" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.shop || host(l.url))} ↗</a>`).join('')}</div>
+      </div>`).join('') : '<p class="muted">Няма такъв продукт в списъка.</p>';
+  };
+  $('#shq').oninput = draw; draw();
 }
 
 /* ---------- settings ---------- */
@@ -459,6 +577,7 @@ function render() {
   const [a, b, c] = h.split('/');
   if (a === 'r') return viewRecipe(b);
   if (a === 'gi') return viewGI();
+  if (a === 'shops') return viewShops(b);
   if (a === 'book') return viewBook();
   if (a === 'add') return viewEdit();
   if (a === 'edit') return viewEdit(b);

@@ -38,6 +38,10 @@
   .steps ol { margin: 0; padding-left: 5mm; }
   .steps li { margin: 1.6mm 0; }
   .notes { margin-top: 5mm; padding: 3mm 5mm; border-left: 1mm solid #3f6b4f; background: #f6f6f2; font-size: 9.5pt; }
+  .nutri { margin-top: 4mm; font-size: 8.5pt; break-inside: avoid; }
+  .nutri table { border-collapse: collapse; }
+  .nutri th, .nutri td { border: .2mm solid #ccc; padding: .8mm 2mm; text-align: right; }
+  .nutri th:first-child { text-align: left; }
   .ninja { margin-top: 5mm; border: .4mm solid #3f6b4f; border-radius: 3mm; padding: 3mm 5mm; font-size: 9.5pt; break-inside: avoid; }
   .ninja h4 { font-size: 11pt; margin: 0 0 1mm; color: #3f6b4f; }
   .ninja ol { margin: 1mm 0 0; padding-left: 5mm; }
@@ -58,6 +62,14 @@
 <div id="book"><p id="status" style="font:16px 'Segoe UI',Arial,sans-serif">Подготвяне на книгата…</p></div>
 <script>
 const ORDER = ['Закуски','Предястия и разядки','Салати','Супи','Основни ястия','Тестени и хляб','Десерти','Сосове, дресинги и подправки','Напитки','Статии'];
+function nutri(n) {
+  if (!n?.total) return '';
+  const p = n.per_serving || n.per_100g, f = v => (Math.round(v * 10) / 10).toLocaleString('bg');
+  const cols = [['kcal', 'kcal'], ['protein', 'Белт.'], ['fat', 'Мазн.'], ['carbs', 'Въгл.'], ['fiber', 'Фибри'], ['net_carbs', 'Нетни въгл.']];
+  return `<div class="nutri"><table><tr><th>Ориентировъчно</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr>
+    <tr><th>${n.per_serving ? 'на порция' : 'на 100 г'}</th>${cols.map(c => `<td>${f(p[c[0]])}</td>`).join('')}</tr>
+    <tr><th>общо</th>${cols.map(c => `<td>${f(n.total[c[0]])}</td>`).join('')}</tr></table></div>`;
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const groups = (gs, tag, h) => (gs || []).map(g => `${g.group ? `<${h}>${esc(g.group)}</${h}>` : ''}<${tag}>${g.items.map(i => `<li>${esc(i)}</li>`).join('')}</${tag}>`).join('');
@@ -110,6 +122,7 @@ const giC = v => v == null ? '' : v <= 55 ? 'low' : v <= 69 ? 'mid' : 'high';
         ${r.ninja && (r.ninja.steps?.length || r.ninja.program) ? `<div class="ninja"><h4>Вариант за Ninja Foodi</h4>
           <div class="meta">${[r.ninja.program, r.ninja.temp, r.ninja.time, r.ninja.pressure, r.ninja.accessory].filter(Boolean).map(esc).join(' · ')}</div>
           ${r.ninja.steps?.length ? `<ol>${r.ninja.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${r.ninja.notes ? `<p>${esc(r.ninja.notes)}</p>` : ''}</div>` : ''}
+        ${nutri(r.nutrition)}
         ${r.notes ? `<div class="notes">${esc(r.notes).replace(/\n/g, '<br>')}</div>` : ''}
         ${imgs.length > 1 ? `<div class="extra">${imgs.slice(1, 5).map(s => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''}
       </article>`;
