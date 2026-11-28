@@ -9,7 +9,7 @@ const PAGE = 60;
 
 const S = {
   recipes: [], byId: new Map(), gi: [], config: {}, products: [],
-  q: '', tags: new Set(), shown: PAGE,
+  q: '', tags: new Set(), shown: PAGE, giF: new Set(), glF: new Set(),
   book: loadJSON('recepti.book', []),
 };
 
@@ -116,10 +116,22 @@ function renderSidebar(cat, sub) {
 }
 
 /* ---------- list ---------- */
+/* ниво на ГИ / ГН за филтри и карти: 'low' | 'mid' | 'high' | null */
+function giLevel(r) { const g = r.nutrition?.gi; return g == null ? null : g <= 55 ? 'low' : g <= 69 ? 'mid' : 'high'; }
+function glInfo(r) {
+  const n = r.nutrition; if (!n) return null;
+  const ps = n.per_serving?.gl != null, v = ps ? n.per_serving.gl : n.per_100g?.gl;
+  if (v == null) return null;
+  const [lo, hi] = ps ? [10, 19] : [5, 10];
+  return { v, ps, level: v <= lo ? 'low' : v <= hi ? 'mid' : 'high' };
+}
+const LEVEL_WORD = { low: 'нисък', mid: 'среден', high: 'висок' };
+const LEVEL_CLS = { low: 'gi-low', mid: 'gi-mid', high: 'gi-high' };
 function filtered(cat, sub) {
   const words = norm(S.q).split(/\s+/).filter(Boolean);
   return S.recipes.filter(r =>
     (!cat || r.category === cat) && (!sub || r.subcategory === sub) &&
+    (!S.giF.size || S.giF.has(giLevel(r))) && (!S.glF.size || S.glF.has(glInfo(r)?.level)) &&
     [...S.tags].every(t => (r.tags || []).includes(t)) &&
     words.every(w => r._search.includes(w)));
 }
@@ -131,8 +143,13 @@ function card(r) {
     <div class="body">
       <a class="title" href="#/r/${enc(r.id)}">${esc(r.title)}</a>
       <div class="meta">${esc(r.subcategory || r.category || '')}${r.variants?.length ? ` · ${r.variants.length + 1} варианта` : ''}</div>
-      <div class="chips">${(r.tags || []).slice(0, 3).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+      <div class="chips">${giChips(r)}${(r.tags || []).slice(0, 3).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
     </div></article>`;
+}
+function giChips(r) {
+  const g = giLevel(r), l = glInfo(r);
+  return (g ? `<span class="chip gi-chip ${LEVEL_CLS[g]}" title="Гликемичен индекс: ${LEVEL_WORD[g]}">ГИ ${r.nutrition.gi}</span>` : '') +
+    (l ? `<span class="chip gi-chip ${LEVEL_CLS[l.level]}" title="Гликемичен товар ${l.ps ? 'на порция' : 'на 100 г'}: ${LEVEL_WORD[l.level]}">ГН ${String(l.v).replace('.', ',')}</span>` : '');
 }
 function bindBookButtons(root) {
   root.querySelectorAll('[data-book]').forEach(b => b.onclick = (e) => {
@@ -148,10 +165,20 @@ function viewList(cat, sub) {
   m.innerHTML = `<div class="list-head"><h1>${esc(title)}</h1>
       <div><span class="muted">${list.length} рецепти</span>
       ${list.length ? `<button class="btn btn-small" id="addAll">+ Всички в книгата</button>` : ''}</div></div>
+    <div class="gi-filters">
+      ${[['gi', 'ГИ', S.giF], ['gl', 'ГН', S.glF]].map(([k, label, set]) => `<div class="gf"><span class="gf-l" title="${k === 'gi' ? 'Гликемичен индекс' : 'Гликемичен товар (на порция или на 100 г)'}">${label}</span>${['low', 'mid', 'high'].map(lv =>
+        `<button class="tag gf-b ${set.has(lv) ? 'on ' + LEVEL_CLS[lv] : ''}" data-gf="${k}" data-lv="${lv}">${LEVEL_WORD[lv]}</button>`).join('')}</div>`).join('')}
+      ${S.giF.size || S.glF.size ? '<button class="linkbtn" id="gfClear">изчисти</button>' : ''}
+    </div>
     ${list.length ? `<div class="grid">${list.slice(0, S.shown).map(card).join('')}</div>` :
       `<p class="muted">Няма намерени рецепти.</p>`}
     ${list.length > S.shown ? `<button class="btn more" id="more">Покажи още (${list.length - S.shown})</button>` : ''}`;
   bindBookButtons(m);
+  m.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => {
+    const set = b.dataset.gf === 'gi' ? S.giF : S.glF, lv = b.dataset.lv;
+    set.has(lv) ? set.delete(lv) : set.add(lv); S.shown = PAGE; viewList(cat, sub);
+  });
+  $('#gfClear')?.addEventListener('click', () => { S.giF.clear(); S.glF.clear(); viewList(cat, sub); });
   $('#more')?.addEventListener('click', () => { S.shown += PAGE * 2; viewList(cat, sub); });
   $('#addAll')?.addEventListener('click', () => {
     const add = list.map(r => r.id).filter(id => !inBook(id));

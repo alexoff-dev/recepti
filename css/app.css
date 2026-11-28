@@ -171,3 +171,9 @@ a.shop{text-decoration:none;font-size:.9em}
 @media (max-width:340px){ .nutri table{font-size:.82em} }
 .row2>*,.picker,.picker label{min-width:0}
 .form input,.form select,.form textarea{max-width:100%;min-width:0;box-sizing:border-box}
+/* филтри по ГИ / ГН */
+.gi-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:4px 0 14px}
+.gf{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gf-l{font-weight:600;font-size:.85em;color:var(--muted);min-width:1.8em}
+.gf-b.on{color:#fff;border-color:transparent}
+.chip.gi-chip{color:#fff;border-color:transparent;font-weight:600}
