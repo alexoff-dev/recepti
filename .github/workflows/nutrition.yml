@@ -1,0 +1,29 @@
+name: Хранителни стойности
+# След всяка промяна на рецептите (вкл. добавени/редактирани от приложението) преизчислява
+# хранителните стойности, ГИ/ГН и пекарските проценти и ги записва обратно.
+on:
+  push:
+    branches: [main]
+    paths: ['data/recipes.json', 'tools/nutrition.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nutrition
+  cancel-in-progress: false
+jobs:
+  compute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 tools/nutrition.py data/recipes.json
+      - name: Commit if changed
+        run: |
+          if git diff --quiet data/recipes.json; then echo "Няма промени"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Автоматично: хранителни стойности, ГИ/ГН и пекарски проценти"
+          git pull --rebase origin main && git push
