@@ -38,14 +38,26 @@ function indexRecipes() {
   }
 }
 
-async function init() {
-  [S.recipes, S.gi, S.config, S.products] = await Promise.all([
-    fetchJSON('data/recipes.json', []), fetchJSON('data/gi.json', []), fetchJSON('data/config.json', {}), fetchJSON('data/products.json', [])]);
+function indexProducts() {
   for (const p of S.products) {
     p.name = p.name.replace(/\s+/g, ' ').trim();
     const words = norm(p.name).split(/[^a-zа-я0-9]+/).filter(w => w.length >= 4);
     p._stems = words.length && words.length <= 3 ? words.map(w => w.slice(0, 5)) : null;
   }
+}
+// Режим редактор: бутоните за промяна се виждат само на устройство с GitHub ключ.
+// Истинската защита е в GitHub: без ключ с права за запис никой не може да промени хранилището.
+function isEditor() { return !!GH.settings(S.config).token; }
+function setEditorMode() { document.body.classList.toggle('editor', isEditor()); }
+function editorOnly() {
+  return `<h1>Само за редактора</h1><p>Рецептите и списъците може да променя само собственикът на книгата.</p>
+    <p class="muted">Ако ти си собственикът, въведи GitHub ключа в <a href="#/settings">Настройки → Режим редактор</a> (еднократно за това устройство).</p>`;
+}
+async function init() {
+  [S.recipes, S.gi, S.config, S.products] = await Promise.all([
+    fetchJSON('data/recipes.json', []), fetchJSON('data/gi.json', []), fetchJSON('data/config.json', {}), fetchJSON('data/products.json', [])]);
+  indexProducts();
+  setEditorMode();
   indexRecipes();
   S.book = S.book.filter(id => S.byId.has(id));
   updateBookCount();
@@ -318,7 +330,7 @@ function viewRecipe(id) {
       <button class="btn ${isFav(r.id) ? 'btn-fav' : ''}" id="favBtn">${isFav(r.id) ? '♥ Любима' : '♡ Любима'}</button>
       <button class="btn ${inBook(r.id) ? 'btn-primary' : ''}" id="bk">${inBook(r.id) ? '✓ В моята книга' : '+ Добави в книгата'}</button>
       <a class="btn" href="book.html?ids=${enc(r.id)}" target="_blank">🖨 PDF на рецептата</a>
-      <a class="btn" href="#/edit/${enc(r.id)}">✏️ Редактирай</a>
+      <a class="btn edit-only" href="#/edit/${enc(r.id)}">✏️ Редактирай</a>
     </div>
     ${imgs.length ? `<div class="hero"><img id="heroImg" src="${esc(imgs[0])}" alt="${esc(r.title)}"></div>` : ''}
     ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((s, i) => `<img src="${esc(s)}" data-i="${i}" class="${i ? '' : 'on'}" loading="lazy" alt="">`).join('')}</div>` : ''}
@@ -373,7 +385,7 @@ function giClass(v) { return v == null ? '' : v <= 55 ? 'gi-low' : v <= 69 ? 'gi
 function viewGI() {
   renderSidebar();
   const groups = [...new Set(S.gi.map(g => g.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bg'));
-  const st = viewGI.st || (viewGI.st = { q: '', group: '', sort: 'name', dir: 1 });
+  const st = viewGI.st || (viewGI.st = { q: '', group: '', sort: 'name', dir: 1, gi: '', gl: '' });
   const m = $('#main');
   m.innerHTML = `<div class="list-head"><h1>Гликемичен индекс</h1><span class="muted">${S.gi.length} продукта</span></div>
     <div class="legend"><span><span class="gi-badge gi-low">≤55</span> нисък</span><span><span class="gi-badge gi-mid">56–69</span> среден</span><span><span class="gi-badge gi-high">≥70</span> висок</span>
@@ -382,12 +394,17 @@ function viewGI() {
     <div class="gi-tools"><input id="giq" type="search" placeholder="Търси продукт…" value="${esc(st.q)}">
       <select id="gis" class="gi-sort-sel"><option value="name">Подреди: по име</option><option value="gi">по ГИ (нисък → висок)</option><option value="group">по група</option></select>
       <select id="gig"><option value="">Всички групи</option>${groups.map(g => `<option ${g === st.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
+    <div class="gi-filters"><span class="fgrp"><span class="muted">ГИ:</span>${['low:нисък', 'mid:среден', 'high:висок'].map(x => { const [k, t] = x.split(':'); return `<button class="fchip gi-${k}" data-f="gi" data-v="${k}">${t}</button>`; }).join('')}</span>
+      <span class="fgrp"><span class="muted">ГН:</span>${['low:нисък', 'mid:среден', 'high:висок'].map(x => { const [k, t] = x.split(':'); return `<button class="fchip gi-${k}" data-f="gl" data-v="${k}">${t}</button>`; }).join('')}</span>
+      <button class="fchip clear" data-f="clear">Всички</button><span class="muted" id="gicnt"></span></div>
     <div style="overflow-x:auto"><table class="gi"><thead><tr>
       <th data-s="name">Продукт</th><th data-s="gi">ГИ</th><th data-s="gl">ГН / порция</th><th data-s="carbs_serving">Въглехидрати / порция</th><th data-s="group">Група</th><th>Бележка / източник</th>
     </tr></thead><tbody></tbody></table></div>`;
   const draw = () => {
     const w = norm(st.q);
-    const rows = S.gi.filter(g => (!st.group || g.group === st.group) && (!w || norm(g.name + ' ' + (g.alt || '')).includes(w)))
+    const lvl = (v, lo, hi) => v == null ? '' : v <= lo ? 'low' : v <= hi ? 'mid' : 'high';
+    const rows = S.gi.filter(g => (!st.group || g.group === st.group) && (!w || norm(g.name + ' ' + (g.alt || '')).includes(w))
+        && (!st.gi || lvl(g.gi, 55, 69) === st.gi) && (!st.gl || lvl(g.gl, 10, 19) === st.gl))
       .sort((a, b) => {
         const x = a[st.sort], y = b[st.sort];
         if (typeof x === 'number' || typeof y === 'number') return ((x ?? 999) - (y ?? 999)) * st.dir;
@@ -398,8 +415,15 @@ function viewGI() {
       <td><span class="gi-badge ${giClass(g.gi)}">${g.gi ?? '—'}</span>${g.range ? ` <span class="muted">(${esc(g.range)})</span>` : ''}</td>
       <td>${g.gl ?? '—'}${g.serving ? ` <span class="muted">/ ${esc(g.serving)}</span>` : ''}</td>
       <td>${g.carbs_serving != null ? g.carbs_serving + ' г' : '—'}</td><td>${esc(g.group || '')}</td>
-      <td class="muted">${esc(g.note || '')}${g.source ? `${g.note ? '<br>' : ''}${esc(g.source)}` : ''}</td></tr>`).join('');
+      <td class="muted">${esc(g.note || '')}${g.source ? `${g.note ? '<br>' : ''}${esc(g.source)}` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Няма продукти с тези филтри.</td></tr>';
+    m.querySelectorAll('.fchip[data-v]').forEach(b => b.classList.toggle('on', st[b.dataset.f] === b.dataset.v));
+    $('#gicnt').textContent = (st.gi || st.gl || st.q || st.group) ? `${rows.length} от ${S.gi.length}` : '';
   };
+  m.querySelectorAll('.fchip').forEach(b => b.onclick = () => {
+    if (b.dataset.f === 'clear') { st.gi = st.gl = ''; }
+    else st[b.dataset.f] = st[b.dataset.f] === b.dataset.v ? '' : b.dataset.v;
+    draw();
+  });
   draw();
   $('#giq').oninput = (e) => { st.q = e.target.value; draw(); };
   $('#gig').onchange = (e) => { st.group = e.target.value; draw(); };
@@ -548,6 +572,7 @@ function viewEdit(id) {
   const r = id ? S.byId.get(id) : null;
   const newImgs = [];
   const m = $('#main');
+  if (!isEditor()) { m.innerHTML = editorOnly(); return; }
   m.innerHTML = `<h1>${r ? 'Редактиране' : 'Нова рецепта'}</h1>
     <form class="form" id="f">
       <label>Заглавие<input name="title" required value="${esc(r?.title)}"></label>
@@ -661,19 +686,74 @@ function viewEdit(id) {
 function viewShops(focus) {
   renderSidebar();
   const m = $('#main');
-  m.innerHTML = `<h1>Къде да купя</h1>
-    <p class="muted">Продукти за кето и безглутенови рецепти и магазините, в които се продават (от списъка в Produkti.xlsx).</p>
-    <div class="gi-tools"><input id="shq" placeholder="Търси продукт или магазин…" value="${esc(focus || '')}"></div>
+  const ed = isEditor();
+  m.innerHTML = `<div class="list-head"><h1>Къде да купя</h1><span class="muted">${S.products.length} продукта</span></div>
+    <p class="muted">Продукти за кето и безглутенови рецепти и магазините, в които се продават.</p>
+    <div class="gi-tools"><input id="shq" type="search" placeholder="Търси продукт или магазин…" value="${esc(focus || '')}">
+      ${ed ? '<button class="btn btn-primary" id="shAdd">+ Нов продукт</button>' : ''}</div>
+    <div id="shForm"></div>
     <div id="shl" class="shops"></div>`;
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
   const draw = () => {
     const q = norm($('#shq').value.trim());
     const list = S.products.filter(p => !q || norm(p.name + ' ' + p.links.map(l => l.shop).join(' ')).includes(q));
     $('#shl').innerHTML = list.length ? list.map(p => `<div class="shop-item">
-        <strong>${esc(p.name)}</strong>
+        <strong>${esc(p.name)}</strong>${ed ? ` <button class="linkbtn" data-ed="${esc(p.name)}" title="Редактирай">✏️</button>` : ''}
         <div class="shop-links">${p.links.map(l => `<a class="tag" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.shop || host(l.url))} ↗</a>`).join('')}</div>
       </div>`).join('') : '<p class="muted">Няма такъв продукт в списъка.</p>';
+    $('#shl').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openForm(S.products.find(p => p.name === b.dataset.ed)));
   };
+  const linkRow = (l = {}) => `<div class="row2 sh-link"><input class="sh-url" type="url" placeholder="https://… линк към продукта" value="${esc(l.url)}">
+      <div style="display:flex;gap:6px"><input class="sh-shop" placeholder="магазин (по желание)" value="${esc(l.shop)}"><button type="button" class="btn sh-rm" title="Махни линка">✕</button></div></div>`;
+  const openForm = (p) => {
+    const f = $('#shForm');
+    f.innerHTML = `<form class="form panel" id="shf"><h3 style="margin:0">${p ? 'Редактиране на продукт' : 'Нов продукт'}</h3>
+      <label>Име на продукта<input name="name" required value="${esc(p?.name)}" placeholder="напр. Бадемово брашно"></label>
+      <div class="hint">Линкове към магазини. Ако не попълниш името на магазина, взима се от адреса.</div>
+      <div id="shLinks">${(p?.links?.length ? p.links : [{}]).map(linkRow).join('')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="shMore">+ Още линк</button>
+        <button class="btn btn-primary" id="shSave">💾 Запази в GitHub</button><button type="button" class="btn" id="shCancel">Отказ</button>
+        ${p ? '<button type="button" class="btn btn-danger" id="shDel" style="margin-left:auto">Изтрий продукта</button>' : ''}</div></form>`;
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const bindRm = () => f.querySelectorAll('.sh-rm').forEach(b => b.onclick = () => b.closest('.sh-link').remove());
+    bindRm();
+    $('#shMore').onclick = () => { $('#shLinks').insertAdjacentHTML('beforeend', linkRow()); bindRm(); };
+    $('#shCancel').onclick = () => { f.innerHTML = ''; };
+    const save = async (mutate, msg) => {
+      f.querySelectorAll('button').forEach(b => b.disabled = true);
+      try {
+        const cfg = GH.settings(S.config);
+        toast('Записване…', 60000);
+        const latest = JSON.parse(await GH.readText(cfg, 'data/products.json'));
+        mutate(latest);
+        latest.sort((x, y) => x.name.localeCompare(y.name, 'bg'));
+        await GH.commit(cfg, [{ path: 'data/products.json', text: JSON.stringify(latest, null, 1) + '\n' }], msg);
+        S.products = latest; indexProducts();
+        toast('Записано в GitHub ✓ Сайтът се обновява до минута.');
+        f.innerHTML = ''; draw();
+      } catch (err) { toast('Грешка: ' + err.message, 8000); f.querySelectorAll('button').forEach(b => b.disabled = false); }
+    };
+    $('#shf').onsubmit = (e) => {
+      e.preventDefault();
+      const name = e.target.name.value.replace(/\s+/g, ' ').trim();
+      const links = [...f.querySelectorAll('.sh-link')].map(r => {
+        const url = r.querySelector('.sh-url').value.trim();
+        return { shop: r.querySelector('.sh-shop').value.trim() || host(url), url };
+      }).filter(l => l.url);
+      if (!name) return;
+      if (!p && S.products.some(x => norm(x.name) === norm(name))) { toast('Вече има продукт с това име'); return; }
+      save(list => {
+        const i = p ? list.findIndex(x => x.name.replace(/\s+/g, ' ').trim() === p.name) : -1;
+        const rec = { name, links };
+        if (i >= 0) list[i] = rec; else list.push(rec);
+      }, `${p ? 'Редакция' : 'Нов продукт'} в „Къде да купя“: ${name}`);
+    };
+    $('#shDel')?.addEventListener('click', () => {
+      if (!confirm(`Да изтрия ли „${p.name}“ от списъка?`)) return;
+      save(list => { const i = list.findIndex(x => x.name.replace(/\s+/g, ' ').trim() === p.name); if (i >= 0) list.splice(i, 1); }, `Изтрит продукт от „Къде да купя“: ${p.name}`);
+    });
+  };
+  if (ed) $('#shAdd').onclick = () => openForm(null);
   $('#shq').oninput = draw; draw();
 }
 
@@ -683,8 +763,9 @@ function viewSettings() {
   const cfg = GH.settings(S.config);
   $('#main').innerHTML = `<h1>Настройки</h1>
     ${typeof installHTML === 'function' ? installHTML() : ''}
-    <form class="form panel" id="sf">
-      <p style="margin:0">За да добавяш и редактираш рецепти, приложението записва промените директно в GitHub. Нужен е личен ключ (token), който се пази само в този браузър.</p>
+    <details class="panel" ${cfg.token ? 'open' : ''}><summary><strong>🔒 Режим редактор</strong> <span class="hint">само за собственика</span></summary>
+    <form class="form" id="sf" style="margin-top:10px">
+      <p style="margin:0">Който отвори сайта, може само да чете, да си прави списъци и любими. Промените се записват директно в GitHub, затова за тях е нужен личен ключ (token) с права за запис. Той се пази само в този браузър. Без ключ бутоните за редакция са скрити и запис е невъзможен.</p>
       <ol class="hint" style="margin:0;padding-left:1.2em;line-height:1.6">
         <li>Отвори <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>.</li>
         <li>Repository access: <em>Only select repositories</em> → избери хранилището с рецептите.</li>
@@ -695,10 +776,11 @@ function viewSettings() {
       <label>Хранилище (repo)<input name="repo" value="${esc(cfg.repo)}"></label></div>
       <div class="row2"><label>Клон (branch)<input name="branch" value="${esc(cfg.branch)}"></label>
       <label>GitHub ключ<input name="token" type="password" value="${esc(cfg.token)}" placeholder="github_pat_…"></label></div>
-      <div style="display:flex;gap:8px"><button class="btn btn-primary">Запази</button><button class="btn" type="button" id="tst">Провери връзката</button></div>
-    </form>`;
+      <div style="display:flex;gap:8px"><button class="btn btn-primary">Запази</button><button class="btn" type="button" id="tst">Провери връзката</button>${cfg.token ? '<button class="btn btn-danger" type="button" id="out" style="margin-left:auto">Изход (махни ключа)</button>' : ''}</div>
+    </form></details>`;
   const read = () => Object.fromEntries(new FormData($('#sf')));
-  $('#sf').onsubmit = (e) => { e.preventDefault(); GH.save(read()); toast('Запазено'); };
+  $('#sf').onsubmit = (e) => { e.preventDefault(); GH.save(read()); setEditorMode(); toast(isEditor() ? 'Запазено. Режим редактор е включен.' : 'Запазено'); viewSettings(); };
+  $('#out')?.addEventListener('click', () => { GH.save({ ...read(), token: '' }); setEditorMode(); toast('Ключът е премахнат от това устройство'); viewSettings(); });
   $('#tst').onclick = async () => {
     try { const r = await GH.test(read()); toast(r.permissions?.push ? 'Връзката работи, имаш права за запис ✓' : 'Свързано, но без права за запис'); }
     catch (err) { toast('Грешка: ' + err.message, 6000); }

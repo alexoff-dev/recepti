@@ -239,3 +239,19 @@ body.cooking{overflow:hidden}
 .card .fav{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);cursor:pointer;font-size:1.2em;line-height:1;color:#b23a2e;box-shadow:var(--shadow)}
 .card .fav.on{background:#b23a2e;color:#fff}
 .btn-fav{background:#b23a2e;color:#fff;border-color:#b23a2e}
+/* режим редактор */
+.edit-only{display:none!important}
+body.editor .edit-only{display:inline-flex!important}
+.linkbtn{background:none;border:0;cursor:pointer;font-size:.9em;padding:0 4px}
+#shForm .panel{margin-bottom:16px}
+.sh-link{margin-bottom:6px}
+.sh-link input{width:100%;padding:.5em .7em;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+/* бързи филтри ГИ/ГН */
+.gi-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-6px 0 14px}
+.gi-filters .muted{font-size:.85em;margin-left:4px}
+.fchip{font:inherit;font-size:.85em;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.fchip.gi-low,.fchip.gi-mid,.fchip.gi-high{background:var(--surface);color:var(--ink)}
+.fchip.gi-low::before,.fchip.gi-mid::before,.fchip.gi-high::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.fchip.gi-low::before{background:var(--gi-low)}.fchip.gi-mid::before{background:var(--gi-mid)}.fchip.gi-high::before{background:var(--gi-high)}
+.fchip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.fgrp{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
