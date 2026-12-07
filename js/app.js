@@ -91,7 +91,10 @@ function allTags() {
   for (const r of S.recipes) for (const t of r.tags || []) m.set(t, (m.get(t) || 0) + 1);
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 }
-function img(r) { return (r.images || [])[0]; }
+/* Току-що качени снимки: GitHub Pages ги публикува след ~1 мин, дотогава показваме локалното копие. */
+const pendingImgs = new Map();
+function src(p) { return pendingImgs.get(p) || p; }
+function img(r) { const i = (r.images || [])[0]; return i && src(i); }
 function inBook(id) { return S.book.includes(id); }
 function toggleBook(id) {
   S.book = inBook(id) ? S.book.filter(x => x !== id) : [...S.book, id];
@@ -343,8 +346,8 @@ function viewRecipe(id) {
       <a class="btn" href="book.html?ids=${enc(r.id)}" target="_blank">🖨 PDF на рецептата</a>
       <a class="btn edit-only" href="#/edit/${enc(r.id)}">✏️ Редактирай</a>
     </div>
-    ${imgs.length ? `<div class="hero"><img id="heroImg" src="${esc(imgs[0])}" alt="${esc(r.title)}"></div>` : ''}
-    ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((s, i) => `<img src="${esc(s)}" data-i="${i}" class="${i ? '' : 'on'}" loading="lazy" alt="">`).join('')}</div>` : ''}
+    ${imgs.length ? `<div class="hero"><img id="heroImg" src="${esc(src(imgs[0]))}" alt="${esc(r.title)}"></div>` : ''}
+    ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((s, i) => `<img src="${esc(src(s))}" data-i="${i}" class="${i ? '' : 'on'}" loading="lazy" alt="">`).join('')}</div>` : ''}
     ${r.intro ? `<p>${esc(r.intro)}</p>` : ''}
     ${recipeBody(r, true)}
     ${nutritionHTML(r.nutrition)}
@@ -611,7 +614,7 @@ function viewEdit(id) {
         <label>Бележка<input name="n_notes" value="${esc(r?.ninja?.notes)}"></label>
         </div></details>
       <label>Снимки<input type="file" id="imgs" accept="image/*" multiple></label>
-      <div class="preview-imgs" id="prev">${(r?.images || []).map(s => `<img src="${esc(s)}" alt="">`).join('')}</div>
+      <div class="preview-imgs" id="prev">${(r?.images || []).map(s => `<img src="${esc(src(s))}" alt="">`).join('')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-primary" type="submit" id="sv">💾 Запази в GitHub</button>
         <a class="btn" href="${r ? `#/r/${enc(r.id)}` : '#/'}">Отказ</a>
@@ -624,7 +627,9 @@ function viewEdit(id) {
   const pick = categoryPickers(r);
   $('#imgs').onchange = async (e) => {
     for (const f of e.target.files) {
-      const data = await resizeImage(f); newImgs.push(data);
+      let data;
+      try { data = await resizeImage(f); } catch { toast(`Снимката „${f.name}“ не може да се отвори от браузъра.`, 6000); continue; }
+      newImgs.push(data);
       $('#prev').insertAdjacentHTML('beforeend', `<img src="${data}" alt="">`);
     }
   };
@@ -662,6 +667,7 @@ function viewEdit(id) {
     } else { delete rec.ninja; rec.tags = rec.tags.filter(t => t !== 'ninja foodi'); }
     delete rec._search;
     if (!rec.category) { toast('Избери или въведи категория'); return; }
+    const uploaded = [];
     try {
       const savedId = await persist((list, files) => {
         if (!r) {
@@ -673,13 +679,14 @@ function viewEdit(id) {
         rec.images = [...(rec.images || [])];
         newImgs.forEach((d, i) => {
           const p = `images/added/${rec.id}-${Date.now().toString(36)}-${i}.jpg`;
-          files.push({ path: p, base64: d.split(',')[1] }); rec.images.push(p);
+          files.push({ path: p, base64: d.split(',')[1] }); rec.images.push(p); uploaded.push([p, d]);
         });
         const i = list.findIndex(x => x.id === rec.id);
         if (i >= 0) list[i] = rec; else list.push(rec);
         pick.applyRenames(list);
         return rec.id;
       }, `${r ? 'Редакция' : 'Нова рецепта'}: ${rec.title}${pick.renameNote()}`);
+      uploaded.forEach(([p, d]) => pendingImgs.set(p, d));
       location.hash = `#/r/${enc(savedId)}`;
     } catch {}
   };
