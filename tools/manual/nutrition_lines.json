@@ -1,0 +1,839 @@
+{
+ "biskviti-elencheta": {
+  "src": "81c2e250b8",
+  "lines": [
+   "130 г овесено брашно",
+   "30 г кокосова захар",
+   "70 г фъстъчено масло",
+   "1 яйце"
+  ],
+  "missing": [
+   "шоколад и бели шоколадови капки за украса",
+   "веган дулсе де лече"
+  ]
+ },
+ "blat-za-torta-bez-zahar-i-brashno": {
+  "src": "b4368d9fab",
+  "lines": [
+   "4 яйца",
+   "4 с.л. еритритол",
+   "200 г смлени орехи"
+  ]
+ },
+ "domashen-keto-sladoled-s-razlichni-vkusove": {
+  "src": "6c088fcd2f",
+  "lines": [
+   "2 ч.л. кокосово масло",
+   "480 мл кокосово мляко"
+  ],
+  "missing": [
+   "добавките за различните вкусове"
+  ]
+ },
+ "domashni-bonboni-sas-susheni-plodove": {
+  "src": "1d9828088a",
+  "lines": [
+   "3 с.л. брашно от рожков",
+   "100 г сурови ядки",
+   "1 с.л. кокосово масло",
+   "12 сушени кайсии",
+   "2 с.л. мед",
+   "2 с.л. лешников тахан"
+  ]
+ },
+ "ledeni-blizalki-s-yogurt-i-plodove": {
+  "src": "e3ed5a2b92",
+  "lines": [
+   "400 мл гръцки йогурт",
+   "1 банан",
+   "160 г ягоди",
+   "110 г мед",
+   "4 с.л. гранола"
+  ]
+ },
+ "oveseni-barove-s-chereshi-i-kokos": {
+  "src": "5824a24df3",
+  "lines": [
+   "40 г овесени ядки",
+   "52 г череши",
+   "1 с.л. кокосови стърготини",
+   "1 с.л. сироп от агаве"
+  ]
+ },
+ "suhi-pasti-s-malinov-krem-bez-brashno-i-bez-zahar": {
+  "src": "e89643797b",
+  "lines": [
+   "3 яйца",
+   "3 с.л. брашно от рожков",
+   "10 г еритритол",
+   "100 г маскарпоне",
+   "100 г малини",
+   "1 с.л. чия",
+   "200 г какаово масло",
+   "50 г какао"
+  ]
+ },
+ "flambiran-ananas-za-6-burgera": {
+  "src": "3e896aa92b",
+  "lines": [
+   "500 г ананас",
+   "1 с.л. масло",
+   "2 ч.л. захар",
+   "80 мл ром"
+  ]
+ },
+ "shokoladovi-keto-tryufeli-bez-mlechni-produkti": {
+  "src": "67e5f06660",
+  "lines": [
+   "200 г авокадо",
+   "100 г шоколад 99%",
+   "200 г кокосова сметана",
+   "90 г еритритол",
+   "20 г какао"
+  ]
+ },
+ "keto-morkovena-torta": {
+  "src": "2c2954bade",
+  "lines": [
+   "150 г орехи",
+   "1 морков",
+   "3 с.л. еритритол",
+   "30 г кокосово масло",
+   "3 яйца",
+   "200 г кокосово мляко",
+   "50 г еритритол"
+  ]
+ },
+ "gofreti-s-oveseno-brashno-i-izvara": {
+  "src": "0a6972d178",
+  "lines": [
+   "250 г овесено брашно",
+   "130 г бяло брашно",
+   "3 яйца",
+   "360 г кисело мляко",
+   "360 г извара",
+   "120 мл олио",
+   "120 мл вода",
+   "10 г захар"
+  ]
+ },
+ "zdravoslovni-palachinki-ot-oveseni-tritsi": {
+  "src": "844ee021d8",
+  "lines": [
+   "2 яйца",
+   "400 г кисело мляко",
+   "40 г овесени трици",
+   "20 г ленено семе"
+  ]
+ },
+ "kvasen-hlyab-zehtin-s-yaychen-flan-krem-karamel-s-tseli-yayt": {
+  "src": "ae6d704132",
+  "lines": [
+   "65 г хляб",
+   "3 яйца",
+   "300 г вода",
+   "5 мл зехтин",
+   "5 мл соев сос",
+   "10 г зелен лук"
+  ]
+ },
+ "keto-parzheni-filiyki": {
+  "src": "fa34f0464b",
+  "lines": []
+ },
+ "palachinki-s-dve-sastavki-bez-brashno": {
+  "src": "5dc2a3aeb2",
+  "lines": [
+   "1 яйце",
+   "30 г крема сирене"
+  ]
+ },
+ "retsepta-za-yaponski-omlet-tamagoyaki": {
+  "src": "e878558c71",
+  "lines": [
+   "2 яйца",
+   "100 г спанак",
+   "1 домат",
+   "60 г чедър",
+   "30 г масло гхи"
+  ]
+ },
+ "yabalkovi-mini-palachinki-za-zakuska-s-oveseni-yadki": {
+  "src": "bb6514718f",
+  "lines": [
+   "1 ябълка",
+   "100 г овесени ядки",
+   "3 яйца",
+   "100 мл прясно мляко"
+  ],
+  "missing": [
+   "мед или сироп за гарниране"
+  ]
+ },
+ "yaytsa-s-floralni-abstraktni-motivi-s-otvara-ot-cherveno-zel": {
+  "src": "358dc80a54",
+  "lines": []
+ },
+ "dzhindzhifilova-voda": {
+  "src": "4b9dca4d84",
+  "lines": [
+   "1 л вода",
+   "50 мл лимонов сок"
+  ]
+ },
+ "insanity-burger": {
+  "src": "44d17d59ae",
+  "lines": [
+   "800 г мляно телешко месо",
+   "1 с.л. зехтин",
+   "1 лук",
+   "2 корнишона",
+   "240 г хлебчета за бургер",
+   "6 резена бекон",
+   "4 с.л. горчица",
+   "80 г чедър",
+   "4 с.л. кетчуп",
+   "100 г айсберг",
+   "40 г майонеза",
+   "20 г кетчуп"
+  ]
+ },
+ "agneshko-magdanozliya": {
+  "src": "cbcb614e8b",
+  "lines": [
+   "1750 г агнешки бут",
+   "200 г кисело мляко",
+   "100 г краве масло",
+   "300 г листни зеленчуци (спанак)",
+   "100 г зелен лук",
+   "100 г зелен лук",
+   "2 моркова",
+   "1 яйце",
+   "1 с.л. доматен концентрат",
+   "15 мл лимонов сок"
+  ]
+ },
+ "agneshki-shish-kebab-s-gabi-smolyan": {
+  "src": "54faa0f574",
+  "lines": []
+ },
+ "dupnishki-kebapcheta": {
+  "src": "9a0eea36a8",
+  "lines": []
+ },
+ "zadushena-skara-po-sopotski": {
+  "src": "d2a249efca",
+  "lines": []
+ },
+ "kebap-ot-slanina-pechen-na-zharava-pirdop": {
+  "src": "f640465549",
+  "lines": []
+ },
+ "shishcheta-ot-slanina-i-piperki-pirdop": {
+  "src": "afdebbe5f4",
+  "lines": []
+ },
+ "shish-kebap-po-pirdopski": {
+  "src": "171efedfe4",
+  "lines": []
+ },
+ "ovneshko-meso-na-shish-po-rodopski": {
+  "src": "1f39b97810",
+  "lines": []
+ },
+ "marinovani-zelenchutsi-na-skara": {
+  "src": "2a09a2ee04",
+  "lines": []
+ },
+ "kavkazki-kebap-shashlik": {
+  "src": "8f402e15b6",
+  "lines": []
+ },
+ "aromatni-i-sochni-pileshki-parzholi-na-furna": {
+  "src": "65eb0523d5",
+  "lines": [
+   "720 г пилешко месо от бут",
+   "60 г доматено пюре",
+   "2 с.л. зехтин",
+   "2 скилидки чесън"
+  ]
+ },
+ "aromatno-maslo-s-bilki": {
+  "src": "70109cc57d",
+  "lines": [
+   "125 г краве масло"
+  ]
+ },
+ "govezhda-parzhola-na-skara": {
+  "src": "f600145500",
+  "lines": [
+   "200 г говеждо месо",
+   "10 г лук"
+  ]
+ },
+ "domashen-miks-ot-podpravki": {
+  "src": "b9a53910a6",
+  "lines": []
+ },
+ "domashno-prigotveno-ghi": {
+  "src": "21628c2758",
+  "lines": [
+   "800 г мазнина"
+  ]
+ },
+ "meshana-skara-po-preslavski": {
+  "src": "c7deb7e7a1",
+  "lines": [
+   "200 г наденица",
+   "250 г свинско месо",
+   "150 г гъби",
+   "1/2 лимон",
+   "50 г лук",
+   "50 г люти чушки"
+  ]
+ },
+ "zapekanka-s-brokoli-karfiol-i-pueshko-file": {
+  "src": "da527b818e",
+  "lines": [
+   "150 г броколи",
+   "150 г карфиол",
+   "100 г пуешко месо",
+   "2 с.л. заквасена сметана",
+   "40 г моцарела"
+  ]
+ },
+ "izpalnenie-na-retseptata": {
+  "src": "198ca34b7c",
+  "lines": []
+ },
+ "lavrak-s-razlichni-garnituri-nudli-ot-tikvichki": {
+  "src": "40f9a33e7c",
+  "lines": [
+   "2 филета лаврак",
+   "20 г масло гхи",
+   "2 тиквички",
+   "1 с.л. зехтин",
+   "1 червена чушка",
+   "2 с.л. каперси",
+   "5 маслини"
+  ]
+ },
+ "limoneno-pile": {
+  "src": "949c9a4527",
+  "lines": [
+   "1 кг пилешки бутчета",
+   "45 мл лимонов сок"
+  ]
+ },
+ "lozovi-sarmi-s-kayma": {
+  "src": "cb234b9cb4",
+  "lines": [
+   "190 г ориз",
+   "4-5 с.л. олио",
+   "500 г кайма",
+   "220 г лук",
+   "2 домата",
+   "240 г лозови листа (спанак)"
+  ]
+ },
+ "pateshko-magre-varhu-kanape-ot-zelenchutsi": {
+  "src": "1333fd31f8",
+  "lines": []
+ },
+ "pechen-chesnov-karfiol-na-furna-s-parmezan": {
+  "src": "21fdbc80cd",
+  "lines": [
+   "800 г карфиол",
+   "30 мл зехтин",
+   "3-4 скилидки чесън",
+   "25 г пармезан"
+  ]
+ },
+ "pechena-agneshka-pleshka-s-garnitura-ot-bulgur": {
+  "src": "9cee239c21",
+  "lines": [
+   "1800 г агнешка плешка",
+   "8 скилидки чесън",
+   "150 мл бяло вино",
+   "2 глави лук",
+   "2 с.л. зехтин",
+   "400 г домати",
+   "300 г булгур",
+   "1 с.л. доматен концентрат"
+  ]
+ },
+ "pechena-tsipura-varhu-morska-sol": {
+  "src": "512a6c6e13",
+  "lines": [
+   "600 г ципура",
+   "1 лимон",
+   "2 с.л. зехтин"
+  ]
+ },
+ "pecheno-pile-s-mayoneza": {
+  "src": "405ffaeaa4",
+  "lines": [
+   "1350 г пиле",
+   "150 г майонеза",
+   "15 мл лимонов сок",
+   "2-3 с.л. зехтин"
+  ]
+ },
+ "pecheno-pileshko-s-limon-i-med": {
+  "src": "c34d9911ab",
+  "lines": []
+ },
+ "pileshko-file-marinovano-v-byalo-vino": {
+  "src": "a528960a98",
+  "lines": []
+ },
+ "pile-garam-masala": {
+  "src": "ab66f25348",
+  "lines": [
+   "600 г пилешко месо от бут",
+   "400 г кисело мляко",
+   "1-2 домата",
+   "2 глави лук",
+   "100 г масло"
+  ]
+ },
+ "pile-kachatore-chicken-cacciatore": {
+  "src": "1da2eb328a",
+  "lines": [
+   "750 г пилешки бутчета",
+   "250 мл червено вино",
+   "3 скилидки чесън"
+  ]
+ },
+ "pileshki-shishcheta-s-tahanov-sos": {
+  "src": "0fa0bd6dd2",
+  "lines": [
+   "500 г пилешки гърди",
+   "1/2 лимон",
+   "50 г сусамов тахан"
+  ]
+ },
+ "palneni-pileshshti-gardi": {
+  "src": "d9aff085db",
+  "lines": []
+ },
+ "retsepti-za-kozunatsi-s-kokosovo-brashno": {
+  "src": "09122b4497",
+  "lines": []
+ },
+ "rizoto-ot-limets-s-manatarki-i-spanak": {
+  "src": "9ddec6ff2a",
+  "lines": [
+   "200 г лимец",
+   "300 г спанак",
+   "50 г манатарки",
+   "1 глава лук",
+   "3 скилидки чесън",
+   "4 с.л. краве масло",
+   "2 с.л. олио",
+   "50 мл бяло вино",
+   "3 с.л. пармезан"
+  ]
+ },
+ "svinski-shishcheta-na-skara": {
+  "src": "75231a0a10",
+  "lines": []
+ },
+ "skumriya-na-skara": {
+  "src": "b17ac632ef",
+  "lines": [
+   "900 г скумрия"
+  ],
+  "missing": [
+   "бирата от маринатата"
+  ]
+ },
+ "spanacheni-kyuftentsa-sas-sirene-i-oveseni-yadki": {
+  "src": "393cb640df",
+  "lines": []
+ },
+ "stek-ot-riba-ton-na-skara": {
+  "src": "c5e2bf7f7b",
+  "lines": [
+   "600 г риба тон",
+   "7-8 с.л. зехтин"
+  ]
+ },
+ "stek-ot-syomga-s-limonov-dresing": {
+  "src": "cc4c5f4fe3",
+  "lines": [
+   "600 г сьомга",
+   "2 с.л. зехтин",
+   "65 мл лимонов сок",
+   "2 скилидки чесън"
+  ]
+ },
+ "file-ot-puyka-v-plik-na-furnata": {
+  "src": "ea21801425",
+  "lines": [
+   "1 кг пуешко филе",
+   "3 скилидки чесън"
+  ]
+ },
+ "shishcheta-v-bekon": {
+  "src": "9cb12fb979",
+  "lines": []
+ },
+ "shishcheta-s-pileshki-sartsa": {
+  "src": "33a6bc8ae2",
+  "lines": [
+   "500 г воденички",
+   "3-4 глави лук",
+   "3-4 моркова",
+   "2 с.л. олио"
+  ]
+ },
+ "salata-sas-zapecheno-koze-sirene-orehi-i-medeno-gorchichen-d": {
+  "src": "5412372950",
+  "lines": [
+   "80 г рукола",
+   "45 г орехи",
+   "60 г козе сирене",
+   "1 ч.л. горчица",
+   "1 ч.л. мед",
+   "2 ч.л. зехтин"
+  ]
+ },
+ "salata-tsezar-s-niskovaglehidraten-dresing": {
+  "src": "35fab40be9",
+  "lines": []
+ },
+ "top-3-na-nay-dobrite-niskovaglehidratni-pyureta": {
+  "src": "4fe93a619b",
+  "lines": [
+   "400 г моркови",
+   "65 г масло",
+   "2-3 с.л. течна сметана"
+  ],
+  "missing": [
+   "другите две пюрета (стойностите са за пюрето от моркови)"
+  ]
+ },
+ "gril-marinata-za-pileshko-meso": {
+  "src": "471a04c379",
+  "lines": [
+   "200 г кисело мляко",
+   "4 с.л. зехтин",
+   "15 мл лимонов сок",
+   "4 с.л. мед",
+   "2 скилидки чесън"
+  ]
+ },
+ "gril-marinata-za-riba": {
+  "src": "dd3d94be02",
+  "lines": [
+   "1 манго",
+   "45 мл лимонов сок",
+   "100 г зелен лук",
+   "4 с.л. краве масло",
+   "8 с.л. зехтин"
+  ]
+ },
+ "domashna-podpravka-za-tikven-pay": {
+  "src": "90b8b9785c",
+  "lines": []
+ },
+ "marinata-s-tekila": {
+  "src": "8fd0473a71",
+  "lines": [
+   "120 мл текила",
+   "2 скилидки чесън"
+  ]
+ },
+ "marinata-s-cherveno-vino": {
+  "src": "67c725df20",
+  "lines": [
+   "125 мл червено вино",
+   "2 ч.л. горчица",
+   "1 скилидка чесън"
+  ]
+ },
+ "marinata-s-cherveno-vino-i-podpravki": {
+  "src": "033f512a5b",
+  "lines": [
+   "30 г рукола",
+   "100 мл зехтин",
+   "100 мл червено вино",
+   "45 мл лимонов сок"
+  ]
+ },
+ "marinata-s-chesan-i-kiselo-mlyako": {
+  "src": "4603db0abb",
+  "lines": [
+   "1 1/2 ч.л. кисело мляко",
+   "3 скилидки чесън",
+   "3 ч.л. горчица"
+  ]
+ },
+ "marmalad-ot-slivi-bez-zahar": {
+  "src": "c4f270f96f",
+  "lines": [
+   "1 кг сини сливи"
+  ],
+  "missing": [
+   "общото е за 1 кг сливи, рецептата не посочва количество"
+  ]
+ },
+ "pesto-dzhenoveze-pasta-ot-bosilek": {
+  "src": "a0b9bc89ce",
+  "lines": [
+   "100 г зелена салата (вместо листа)",
+   "28 г кедрови ядки",
+   "3 скилидки чесън",
+   "1/2 с.л. пармезан",
+   "1/2 с.л. зехтин"
+  ]
+ },
+ "krem-supa-ot-nahut-i-grah-s-kokosovo-mlyako": {
+  "src": "949f9483ad",
+  "lines": [
+   "250 г нахут",
+   "20 г грах",
+   "50 г лук",
+   "10 г чесън",
+   "50 г моркови",
+   "100 г домати",
+   "100 мл кокосово мляко",
+   "20 г кокосово масло"
+  ]
+ },
+ "studena-krem-supa-ot-tikvichki-i-avokado": {
+  "src": "c3a983c8c8",
+  "lines": [
+   "2 тиквички",
+   "1 авокадо",
+   "20 мл лимонов сок",
+   "240 г кисело мляко",
+   "50 г орехи",
+   "500 мл бульон"
+  ]
+ },
+ "keto-postni-pitki-za-badni-vecher": {
+  "src": "6b9500b46f",
+  "lines": [
+   "150 г бадемово брашно",
+   "30 г кокосово брашно",
+   "32 г хуск",
+   "15 мл зехтин",
+   "320 мл вода"
+  ]
+ },
+ "nahuteni-hlebcheta": {
+  "src": "b90887a77d",
+  "lines": [
+   "220 г нахутено брашно",
+   "2 с.л. зехтин",
+   "450 мл вода"
+  ],
+  "missing": [
+   "45 г хранителна мая"
+  ]
+ },
+ "rimski-hlyab-ili-hlyab-ot-spelta": {
+  "src": "59928a0707",
+  "lines": [
+   "600 г брашно от спелта",
+   "1 с.л. мед",
+   "1 с.л. зехтин",
+   "300 мл вода"
+  ],
+  "missing": [
+   "семената за поръсване"
+  ]
+ },
+ "testo-za-pasta-bez-yaytsa-za-1-2-dushi": {
+  "src": "4f2fa79905",
+  "lines": [
+   "200 г паста",
+   "100 г вода"
+  ]
+ },
+ "hlyab-s-kvas-i-spelta": {
+  "src": "31578d0394",
+  "lines": [
+   "350 г брашно от спелта",
+   "250 г вода"
+  ]
+ },
+ "leshnikovi-tryufeli-s-adaptogeni": {
+  "src": "b5d1be5667",
+  "lines": [
+   "300 г лешници",
+   "150 г кокосово мляко",
+   "50 г какао",
+   "50 г мед"
+  ],
+  "missing": [
+   "адаптогените и продуктите за овалване"
+  ]
+ },
+ "kansui-alkalen-agent-za-ramen-nudli": {
+  "src": "70e7ff2d1c",
+  "lines": []
+ },
+ "auase-dashi-yaponski-bulyon-ot-kombu-i-katsuobushi": {
+  "src": "eb1dce9e1c",
+  "lines": []
+ },
+ "biskviti-s-kanela": {
+  "src": "e8bf5a3c7e",
+  "lines": [
+   "120 г бадемово брашно",
+   "15 г кокосово брашно",
+   "55 г черен шоколад 85%",
+   "120 г масло",
+   "5 с.л. еритритол",
+   "1 яйце"
+  ]
+ },
+ "plodov-kompot": {
+  "src": "929d291f37",
+  "lines": [
+   "750 г плодове",
+   "70 г захар"
+  ]
+ },
+ "palneni-teleshki-kotleti": {
+  "src": "1975cc0a9d",
+  "lines": [
+   "600 г телешко месо",
+   "80 г шунка",
+   "50 г мазнина",
+   "50 г кашкавал",
+   "1 резен сланина",
+   "45 мл лимонов сок",
+   "40 г краве масло"
+  ]
+ },
+ "rultsa-ot-teleshko-meso-s-shunka-i-kiseli-krastavichki": {
+  "src": "5930a21903",
+  "lines": [
+   "500 г телешко месо",
+   "50 г мазнина",
+   "80 г шунка",
+   "1 морков",
+   "2 кисели краставички",
+   "1 глава лук",
+   "100 г бяло вино"
+  ]
+ },
+ "zadusheni-zelenchutsi": {
+  "src": "e55085d33c",
+  "lines": []
+ },
+ "chorba-ot-svinski-kracheta": {
+  "src": "cdb087893f",
+  "lines": []
+ },
+ "lyuta-marinata-za-svinsko": {
+  "src": "efa95329eb",
+  "lines": [
+   "10 г кетчуп",
+   "2 скилидки чесън",
+   "1 с.л. горчица",
+   "2 с.л. зехтин",
+   "1 с.л. кафява захар"
+  ]
+ },
+ "kiselo-mlyako": {
+  "src": "7be6143a3b",
+  "lines": [
+   "1 л прясно мляко",
+   "1 с.л. кисело мляко"
+  ],
+  "missing": [
+   "общото е за 1 л мляко, рецептата не посочва количество"
+  ]
+ },
+ "nektar-ot-yabalki-ili-praskovi-s-med": {
+  "src": "202a718a14",
+  "lines": []
+ },
+ "rabotlivite-pchelichki": {
+  "src": "5a5706f107",
+  "lines": [
+   "200 г кашкавал",
+   "200 г майонеза",
+   "2-3 домата",
+   "6 маслини",
+   "50 г репички",
+   "40 г айсберг",
+   "5 филийки хляб"
+  ]
+ },
+ "salata-zdravoslovna-gradina": {
+  "src": "eabb261443",
+  "lines": [
+   "300 г зелена салата",
+   "100 г зелен лук",
+   "150 г репички",
+   "2 яйца"
+  ]
+ },
+ "sirene-v-tsedachka": {
+  "src": "fe1e6bdbfc",
+  "lines": []
+ },
+ "lesna-tikvena-supa-s-chervena-leshta": {
+  "src": "216c2c8d16",
+  "lines": [
+   "1 кг тиква",
+   "300 г вода",
+   "450 г леща (сварена, от 170 г суха)"
+  ]
+ },
+ "fasul-yahniya-v-garne": {
+  "src": "a649c4c7aa",
+  "lines": [
+   "1500 г боб (сварен, от 600 г сух)",
+   "150 г лук",
+   "40 г чесън",
+   "1 морков",
+   "240 г домати",
+   "6 с.л. олио",
+   "1 с.л. брашно"
+  ]
+ },
+ "yahniya-s-fasul-i-bulgur": {
+  "src": "62bb73db89",
+  "lines": [
+   "1250 г фасул (сварен, от 500 г сух)",
+   "96 г булгур",
+   "125 г масло",
+   "60 г чушки",
+   "2 моркова",
+   "1 домат",
+   "1 глава лук"
+  ]
+ },
+ "skumriya-s-domaten-sos-na-furna": {
+  "src": "d0d1ce953b",
+  "lines": [
+   "900 г скумрия",
+   "1 кг домати",
+   "3 глави лук",
+   "50 мл олио"
+  ]
+ },
+ "pitsa-ot-pileshko-file": {
+  "src": "18ff0280f2",
+  "lines": [
+   "150 г пилешко филе",
+   "1 яйце",
+   "50 г моцарела",
+   "20 г пармезан",
+   "25 г маслини",
+   "20 г лук",
+   "30 г чушка"
+  ]
+ },
+ "pecheni-kartofi-s-podpravka-za-tikven-pay": {
+  "src": "ad1dc09de9",
+  "lines": []
+ }
+}
