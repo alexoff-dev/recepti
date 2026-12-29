@@ -31,11 +31,72 @@ async function fetchJSON(url, fallback) {
 }
 
 function indexRecipes() {
+  simIndex = null;
   S.byId = new Map(S.recipes.map(r => [r.id, r]));
   for (const r of S.recipes) {
     r._search = norm([r.title, r.subcategory, (r.tags || []).join(' '),
       ...(r.ingredients || []).flatMap(g => g.items)].join(' '));
   }
+}
+
+// Подобни рецепти: сравняват се думите в заглавието и продуктите (редките тежат повече),
+// с предимство за същата категория и същия режим на хранене. Индексът се смята при първа нужда.
+const SIM_N = 6;
+const SIM_DIET = ['кето', 'без захар', 'без глутен', 'постно', 'веган'];
+const SIM_STOP = new Set(('вкус желание около прясно пресен пресни прясна смлян смляна смлени ситно едро нарязан нарязана нарязани настърган настъргана ' +
+  'стайна температура средно голям голяма големи малък малка малки супени супена лъжици лъжица чаена чаени чаша чаши щипка грама броя скилидки скилидка ' +
+  'връзка пакет пакетче опция нужда сервиране гарнитура украса рецепта рецепти вариант домашен домашна домашно домашни лесен лесна лесно лесни бърз бърза бързо бързи ' +
+  'вкусен вкусна вкусно вкусни или със без при като може още други друга друг foodi ninja баба кето нисковъглехидратна здравословна цветен цветенца обяд вечеря закуска').split(' ').map(simStem));
+let simIndex = null;
+function simStem(w) { return norm(w).slice(0, 5); }
+function simWords(text) {
+  return norm(text).split(/[^a-zа-я]+/).filter(w => w.length >= 3).map(simStem).filter(w => !SIM_STOP.has(w));
+}
+function buildSimIndex() {
+  const df = new Map(), vecs = new Map();
+  for (const r of S.recipes) {
+    const v = new Map();
+    for (const w of simWords((r.ingredients || []).flatMap(g => g.items).join(' '))) v.set(w, 1);
+    for (const w of simWords(r.title)) v.set(w, 2.5);
+    for (const w of v.keys()) df.set(w, (df.get(w) || 0) + 1);
+    vecs.set(r.id, v);
+  }
+  for (const v of vecs.values()) {
+    let len = 0;
+    for (const [w, x] of v) { const y = x * Math.min(4.5, Math.log(S.recipes.length / df.get(w))); v.set(w, y); len += y * y; }
+    len = Math.sqrt(len) || 1;
+    for (const [w, x] of v) v.set(w, x / len);
+  }
+  return vecs;
+}
+function similarRecipes(r, n = SIM_N) {
+  simIndex ||= buildSimIndex();
+  const a = simIndex.get(r.id), diet = SIM_DIET.filter(t => (r.tags || []).includes(t));
+  if (!a?.size) return [];
+  const scored = [];
+  for (const o of S.recipes) {
+    if (o.id === r.id || (o.category === 'Статии') !== (r.category === 'Статии')) continue;
+    const b = simIndex.get(o.id);
+    let sc = 0;
+    for (const [w, x] of a) sc += x * (b.get(w) || 0);
+    if (sc < 0.05) continue;
+    if (o.category === r.category) sc *= r.subcategory && o.subcategory === r.subcategory ? 2 : 1.4;
+    for (const t of diet) if (!(o.tags || []).includes(t)) sc *= t === 'кето' ? 0.6 : 0.85;
+    scored.push([sc, o]);
+  }
+  scored.sort((x, y) => y[0] - x[0]);
+  const seen = new Set([norm(r.title)]), out = [];
+  for (const [, o] of scored) {
+    const t = norm(o.title);
+    if (seen.has(t)) continue;
+    seen.add(t); out.push(o);
+    if (out.length === n) break;
+  }
+  return out;
+}
+function similarHTML(r) {
+  const list = similarRecipes(r);
+  return list.length ? `<section class="similar"><h2>Подобни рецепти</h2><div class="grid">${list.map(card).join('')}</div></section>` : '';
 }
 
 function indexProducts() {
@@ -357,7 +418,9 @@ function viewRecipe(id) {
         ${v.images?.length ? `<div class="thumbs">${v.images.map(s => `<img src="${esc(s)}" loading="lazy" alt="">`).join('')}</div>` : ''}
         ${recipeBody(v)}</details>`).join('')}</div>` : ''}
     ${r.source ? `<div class="src">Източник: ${esc(r.source)}</div>` : ''}
-  </article>`;
+  </article>
+  ${similarHTML(r)}`;
+  bindBookButtons($('.similar') || document.createElement('div'));
   S.curF = 1;
   bindScaler(r);
   if (typeof recipeExtras === 'function') recipeExtras(r);
