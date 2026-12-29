@@ -404,6 +404,7 @@ function viewRecipe(id) {
     <div class="actions">
       <button class="btn ${isFav(r.id) ? 'btn-fav' : ''}" id="favBtn">${isFav(r.id) ? '♥ Любима' : '♡ Любима'}</button>
       <button class="btn ${inBook(r.id) ? 'btn-primary' : ''}" id="bk">${inBook(r.id) ? '✓ В моята книга' : '+ Добави в книгата'}</button>
+      <button class="btn" id="shareBtn">🔗 Сподели</button>
       <a class="btn" href="book.html?ids=${enc(r.id)}" target="_blank">🖨 PDF на рецептата</a>
       <a class="btn edit-only" href="#/edit/${enc(r.id)}">✏️ Редактирай</a>
     </div>
@@ -425,10 +426,28 @@ function viewRecipe(id) {
   bindScaler(r);
   if (typeof recipeExtras === 'function') recipeExtras(r);
   $('#bk').onclick = () => { toggleBook(r.id); viewRecipe(id); };
+  $('#shareBtn').onclick = () => shareRecipe(r);
   $('#favBtn').onclick = () => { toggleFav(r.id); const on = isFav(r.id); $('#favBtn').classList.toggle('btn-fav', on); $('#favBtn').textContent = on ? '♥ Любима' : '♡ Любима'; toast(on ? 'Добавена в любими' : 'Премахната от любими'); };
   document.querySelectorAll('.recipe > .thumbs img').forEach(t => t.onclick = () => {
     $('#heroImg').src = t.src; document.querySelectorAll('.recipe > .thumbs img').forEach(x => x.classList.toggle('on', x === t));
   });
+}
+
+// Връзка за споделяне: r/<id> е малка страница със снимка и заглавие за картичката във Viber,
+// WhatsApp и др. (tools/share_pages.py), която отваря рецептата. От локално копие се дава адресът на сайта.
+function shareURL(id) {
+  const { owner, repo } = S.config;
+  const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const base = local && owner && repo ? `https://${owner}.github.io/${repo}/` : location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');
+  return `${base}r/${enc(id)}`;
+}
+async function shareRecipe(r) {
+  const url = shareURL(r.id);
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: r.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Връзката е копирана'); }
+  catch { prompt('Копирай връзката:', url); }
 }
 
 const NUT_ROWS = [['kcal', 'Енергия', 'kcal'], ['protein', 'Белтъчини', 'г'], ['fat', 'Мазнини', 'г'], ['carbs', 'Въглехидрати', 'г'],

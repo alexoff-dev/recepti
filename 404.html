@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Книга с рецепти</title>
+<script>
+// Току-що добавена рецепта още няма своя страница в r/, затова я отваряме направо в приложението.
+(function () {
+  var m = location.pathname.match(/^(.*\/)r\/([a-z0-9-]+)(?:\.html)?\/?$/);
+  if (m) location.replace(m[1] + '#/r/' + m[2]);
+})();
+</script>
+</head>
+<body><p>Страницата не е намерена. <a href="/recepti/">Към книгата с рецепти</a></p></body>
+</html>

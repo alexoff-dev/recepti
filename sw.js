@@ -1,6 +1,6 @@
 /* Офлайн работа: приложението и данните се зареждат от мрежата, когато има връзка,
    а без интернет — от кеша. Снимките се кешират при първо отваряне. */
-const VER = 'v5';
+const VER = 'v6';
 const CORE = `core-${VER}`, IMG = `img-${VER}`, IMG_MAX = 600;
 const PRECACHE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/extras.js', 'js/github.js', 'manifest.webmanifest',
   'data/recipes.json', 'data/gi.json', 'data/products.json', 'data/config.json', 'images/icon-192.png'];
@@ -20,6 +20,9 @@ async function networkFirst(req) {
     if (res.ok) c.put(req, res.clone());
     return res;
   } catch {
+    // споделена връзка r/<id> без интернет: отваря се рецептата от кешираното приложение
+    const m = req.mode === 'navigate' && new URL(req.url).pathname.match(/\/r\/([a-z0-9-]+)(?:\.html)?$/);
+    if (m) return Response.redirect(`${self.registration.scope}#/r/${m[1]}`);
     return (await c.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? c.match('index.html') : Response.error());
   }
 }
