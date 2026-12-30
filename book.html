@@ -66,6 +66,9 @@
   table.gi :is(th, td):nth-child(5) { width: 21%; }
   table.gi th { background: #eef3ef; }
   table.gi thead { display: table-header-group; }
+  table.gi th { height: 5mm; padding-block: 0; white-space: nowrap; }
+  /* място за заглавния ред, който се добавя на всяка следваща страница след разпределянето */
+  table.gi[data-split-from] { margin-top: 5.4mm !important; }
   .g { display: inline-block; min-width: 8mm; text-align: center; color: #fff; border-radius: 1mm; }
   .low { background: #2f7d4a } .mid { background: #c08a12 } .high { background: #b23a2e }
   .gi-sec { break-before: page; }
@@ -161,6 +164,13 @@ const giC = v => v == null ? '' : v <= 55 ? 'low' : v <= 69 ? 'mid' : 'high';
   // изчакай снимките, после разпредели на страници
   await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
   if (window.PagedPolyfill) await window.PagedPolyfill.preview();
+  // заглавният ред на таблицата за ГИ се повтаря на всяка страница
+  const giHead = document.querySelector('table.gi thead');
+  if (giHead) document.querySelectorAll('table.gi[data-split-from]').forEach(t => {
+    if (t.tHead) return;
+    t.prepend(giHead.cloneNode(true));
+    t.style.setProperty('margin-top', '0', 'important');
+  });
   // стил за преглед на екрана (добавя се след разпределянето, за да не влияе на печата)
   const st = document.createElement('style');
   st.textContent = `@media screen {
