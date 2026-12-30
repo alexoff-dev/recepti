@@ -119,7 +119,11 @@ function loadProducts() {
 function ownAmount(o) { return o.q > 0 ? String(o.q).replace('.', ',') + ' ' + (o.q === 1 ? o.u : UNIT_PLURAL[o.u] || o.u) : ''; }
 function unitOptions(sel) { return (!sel || OWN_UNITS.includes(sel) ? OWN_UNITS : [sel, ...OWN_UNITS]).map(u => `<option ${u === (sel || 'бр.') ? 'selected' : ''}>${u}</option>`).join(''); }
 /* избраната група важи за продукта навсякъде, и когато идва от рецепта */
-function groupOf(name) { return loadJSON(LIST_GRP, {})[prodKey(name)] || aisleFor(name); }
+function groupOf(name) {
+  const g = loadJSON(LIST_GRP, {})[prodKey(name)], auto = aisleFor(name);
+  if (!g || AISLE_ORDER.includes(g)) return g || auto;
+  return auto === 'Други' ? 'Зърнени и бобови' : auto; // запазен избор от старата обща група „Зърнени, бобови и тестени“
+}
 function setGroup(name, g) {
   const all = loadJSON(LIST_GRP, {}), k = prodKey(name);
   if (g === aisleFor(name)) delete all[k]; else all[k] = g;
