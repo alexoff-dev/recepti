@@ -4,7 +4,8 @@
 /* ---------- пазарски списък ---------- */
 const LIST_KEY = 'recepti.list';      // [{id, f}]
 const LIST_CHK = 'recepti.list.chk';  // {ключ: true}
-const LIST_OWN = 'recepti.list.own';  // [текст]
+const LIST_OWN = 'recepti.list.own';  // [{n, q, u}] ръчно добавени (в старите списъци: само текст)
+const LIST_PROD = 'recepti.products'; // [{n, q, u, c, t}] запомнени продукти: последно количество, брой ползвания, време
 S.list = loadJSON(LIST_KEY, []);
 
 function inList(id) { return S.list.some(x => x.id === id); }
@@ -84,11 +85,113 @@ function fmtAmount(v, unit) {
   }
   return fmtNum(v, false) + (unit ? ' ' + unit : '');
 }
+
+/* ръчно добавени и запомнени продукти */
+const OWN_UNITS = { 'бр.': 'бр.', 'кг': 'кг', 'г': 'г', 'л': 'л', 'мл': 'мл', 'пакет': 'пакета', 'кутия': 'кутии', 'консерва': 'консерви',
+  'бутилка': 'бутилки', 'буркан': 'буркана', 'връзка': 'връзки', 'глава': 'глави', 'ролка': 'ролки' }; // единствено: множествено
+const UNIT_BASE = { 'кг': ['г', 1000], 'г': ['г', 1], 'л': ['мл', 1000], 'мл': ['мл', 1] };
+const PROD_TOP = 12;
+let prodAll = false, prodEdit = false;
+
+const sameName = (a, b) => norm(a).trim() === norm(b).trim();
+const ownKey = o => 'own:' + o.n;
+function loadOwn() { return loadJSON(LIST_OWN, []).map(o => typeof o === 'string' ? { n: o, q: null, u: '' } : o); }
+function loadProducts() {
+  let ps = loadJSON(LIST_PROD, null);
+  if (!ps) saveJSON(LIST_PROD, ps = loadOwn().map(o => ({ ...o, c: 1, t: 0 }))); // първи път: от вече добавените
+  return ps;
+}
+function ownAmount(o) { return o.q > 0 ? String(o.q).replace('.', ',') + ' ' + (o.q === 1 ? o.u : OWN_UNITS[o.u] || o.u) : ''; }
+function unitOptions(sel) { return Object.keys(OWN_UNITS).map(u => `<option ${u === (sel || 'бр.') ? 'selected' : ''}>${u}</option>`).join(''); }
+/* празно → null, неразбираемо → NaN */
+function readQty(v) {
+  v = v.trim().replace(',', '.'); if (!v) return null;
+  const n = /^\d*\.?\d+$|^\d+\.$/.test(v) ? Math.round(parseFloat(v) * 1000) / 1000 : NaN;
+  return n > 0 ? n : NaN;
+}
+function sumAmounts(a, b) {
+  if (a.u === b.u) return { q: Math.round((a.q + b.q) * 1000) / 1000, u: a.u };
+  const x = UNIT_BASE[a.u], y = UNIT_BASE[b.u];
+  if (!x || !y || x[0] !== y[0]) return null;
+  const v = a.q * x[1] + b.q * y[1];
+  return v >= 1000 ? { q: Math.round(v) / 1000, u: x[0] === 'г' ? 'кг' : 'л' } : { q: v, u: x[0] };
+}
+function rememberProduct(n, q, u, used) {
+  const ps = loadProducts();
+  let p = ps.find(x => sameName(x.n, n));
+  if (!p) ps.push(p = { n, q: null, u: '', c: 0, t: 0 });
+  if (used) { p.c++; p.t = Date.now(); }
+  if (q || !used) p.q = q;
+  if (u) p.u = u;
+  saveJSON(LIST_PROD, ps);
+}
+function addOwn(n, q, u) {
+  rememberProduct(n, q, q ? u : '', true);
+  const own = loadOwn(), chk = loadJSON(LIST_CHK, {});
+  const o = own.find(x => sameName(x.n, n));
+  if (!o) own.push({ n, q, u: q ? u : '' });
+  else if (chk[ownKey(o)]) { // вече взет: започва отначало
+    delete chk[ownKey(o)]; saveJSON(LIST_CHK, chk);
+    o.q = q; o.u = q ? u : '';
+  } else if (q) Object.assign(o, (o.q && sumAmounts(o, { q, u })) || { q, u });
+  saveJSON(LIST_OWN, own);
+  if (o) toast(`${o.n}${o.q ? ': ' + ownAmount(o) : ' вече е в списъка'}`);
+}
+function removeOwn(n) {
+  const chk = loadJSON(LIST_CHK, {});
+  saveJSON(LIST_OWN, loadOwn().filter(o => { if (!sameName(o.n, n)) return true; delete chk[ownKey(o)]; return false; }));
+  saveJSON(LIST_CHK, chk);
+}
+function renderProducts() {
+  const box = $('#ownProds'), q = norm($('#ownIn').value).trim(), own = loadOwn();
+  const all = loadProducts().sort((a, b) => b.c - a.c || b.t - a.t || a.n.localeCompare(b.n, 'bg'));
+  if (!all.length) prodEdit = false;
+  const found = q ? all.filter(p => norm(p.n).includes(q)) : all;
+  const show = q || prodAll || prodEdit ? found : found.slice(0, PROD_TOP);
+  box.hidden = !show.length;
+  box.innerHTML = `<div class="op-head"><span class="muted">${q ? 'Намерени продукти' : 'Моите продукти'}</span>
+      ${!q && !prodEdit && all.length > PROD_TOP ? `<button type="button" class="op-link" data-all>${prodAll ? 'Покажи по-малко' : `Всички (${all.length})`}</button>` : ''}
+      <button type="button" class="op-link" data-edit>${prodEdit ? 'Готово' : 'Редактирай'}</button></div>
+    <div class="op-chips">${show.map(p => {
+      const on = !prodEdit && own.some(o => sameName(o.n, p.n)), am = ownAmount(p);
+      return `<button type="button" class="op-chip${on ? ' on' : ''}" data-p="${esc(p.n)}" ${prodEdit ? `aria-label="Забрави ${esc(p.n)}"` : `aria-pressed="${on}"`}>${prodEdit ? '✕ ' : on ? '✓ ' : '+ '}${esc(p.n)}${am && !prodEdit ? ` <small>${esc(am)}</small>` : ''}</button>`;
+    }).join('')}</div>`;
+  const all_ = box.querySelector('[data-all]');
+  if (all_) all_.onclick = () => { prodAll = !prodAll; renderProducts(); };
+  box.querySelector('[data-edit]').onclick = () => { prodEdit = !prodEdit; renderProducts(); };
+  box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    const p = all.find(x => x.n === b.dataset.p);
+    if (prodEdit) { saveJSON(LIST_PROD, all.filter(x => x !== p)); return renderProducts(); }
+    const typed = readQty($('#ownQty').value);
+    if (Number.isNaN(typed)) return toast('Провери количеството');
+    if (typed) addOwn(p.n, typed, $('#ownUnit').value);
+    else if (b.classList.contains('on')) removeOwn(p.n);
+    else addOwn(p.n, p.q, p.u);
+    viewShopList();
+  });
+}
+function editOwnAmount(btn) {
+  const n = btn.dataset.am, o = loadOwn().find(x => x.n === n), last = loadProducts().find(p => sameName(p.n, n));
+  const f = document.createElement('form');
+  f.className = 'own-edit';
+  f.innerHTML = `<input inputmode="decimal" autocomplete="off" placeholder="Кол." aria-label="Количество" value="${o.q ? String(o.q).replace('.', ',') : ''}">
+    <select aria-label="Мерна единица">${unitOptions(o.u || last?.u)}</select><button class="btn btn-small btn-primary">Запази</button>`;
+  btn.replaceWith(f);
+  const inp = f.querySelector('input'); inp.focus(); inp.select();
+  f.onsubmit = e => {
+    e.preventDefault();
+    const q = readQty(inp.value), u = f.querySelector('select').value;
+    if (Number.isNaN(q)) return toast('Провери количеството');
+    saveJSON(LIST_OWN, loadOwn().map(x => x.n === n ? { n, q, u: q ? u : '' } : x));
+    rememberProduct(n, q, u, false);
+    viewShopList();
+  };
+}
 function listText(items) {
-  const own = loadJSON(LIST_OWN, []);
+  const own = loadOwn();
   const by = groupByAisle(items);
   return [...by].map(([a, its]) => `${a}:\n` + its.map(i => `☐ ${i.name}${amountStr(i) ? ' – ' + amountStr(i) : ''}`).join('\n')).join('\n\n') +
-    (own.length ? '\n\nДруги:\n' + own.map(o => '☐ ' + o).join('\n') : '');
+    (own.length ? '\n\nДруги:\n' + own.map(o => `☐ ${o.n}${o.q ? ' – ' + ownAmount(o) : ''}`).join('\n') : '');
 }
 function amountStr(i) { return Object.entries(i.amounts).filter(([, v]) => v > 0).map(([u, v]) => fmtAmount(v, u)).join(' + '); }
 function groupByAisle(items) {
@@ -100,17 +203,20 @@ function groupByAisle(items) {
 
 function viewShopList() {
   renderSidebar();
-  const chk = loadJSON(LIST_CHK, {}), own = loadJSON(LIST_OWN, []);
+  const chk = loadJSON(LIST_CHK, {}), own = loadOwn();
   const items = buildList();
-  const done = items.filter(i => chk[i.key]).length + own.filter(o => chk['own:' + o]).length;
+  const done = items.filter(i => chk[i.key]).length + own.filter(o => chk[ownKey(o)]).length;
   const m = $('#main');
-  m.innerHTML = `<div class="list-head"><h1>Пазарски списък</h1><span class="muted">${items.length + own.length} продукта${done ? ` · ${done} взети` : ''}</span></div>
+  m.innerHTML = `<div class="list-head"><h1>Пазарски списък</h1><span class="muted">${items.length + own.length} ${items.length + own.length === 1 ? 'продукт' : 'продукта'}${done ? ` · ${done} взети` : ''}</span></div>
     ${S.list.length ? '' : '<p class="muted">Добави рецепти с бутона „🛒 В списъка“ в рецептата. Количествата се смятат по избрания брой порции.</p>'}
     ${S.list.length ? `<div class="panel shop-recipes">${S.list.map(({ id, f }) => { const r = S.byId.get(id); return r ? `<div class="sr" data-id="${esc(id)}">
       <a href="#/r/${enc(id)}">${esc(r.title)}</a>
       <span class="sr-f"><button class="btn btn-small" data-d="-">−</button><input type="number" min="0.25" step="0.25" value="${f}" inputmode="decimal" aria-label="Множител">×<button class="btn btn-small" data-d="+">+</button></span>
       <button class="btn btn-small btn-danger" data-rm aria-label="Премахни">✕</button></div>` : ''; }).join('')}</div>` : ''}
-    <form id="ownForm" class="own-add"><input id="ownIn" placeholder="Добави друг продукт, напр. тоалетна хартия" autocomplete="off"><button class="btn">Добави</button></form>
+    <form id="ownForm" class="own-add"><input id="ownIn" placeholder="Търси или добави продукт" aria-label="Продукт" autocomplete="off" enterkeyhint="done">
+      <input id="ownQty" inputmode="decimal" placeholder="Кол." aria-label="Количество" autocomplete="off"><select id="ownUnit" aria-label="Мерна единица">${unitOptions()}</select>
+      <button class="btn btn-primary">Добави</button></form>
+    <div id="ownProds" class="own-prods"></div>
     <div class="shop-actions">
       <button class="btn" id="shareList" ${items.length + own.length ? '' : 'disabled'}>📤 Сподели / копирай</button>
       <button class="btn" id="unchk" ${done ? '' : 'disabled'}>Махни отметките</button>
@@ -122,8 +228,9 @@ function viewShopList() {
         <span class="am">${esc(amountStr(i))}${i.loose.length && !Object.keys(i.amounts).length ? '' : ''}</span></label>
         ${i.loose.length && !Object.keys(i.amounts).length ? `<div class="from">${esc([...new Set(i.loose)].slice(0, 2).join('; '))}</div>` : ''}
         ${i.from.size > 1 ? `<div class="from">за ${esc([...i.from].join(', '))}</div>` : ''}</li>`).join('')}</ul></section>`).join('')}
-      ${own.length ? `<section><h3>Други</h3><ul>${own.map(o => `<li class="${chk['own:' + o] ? 'done' : ''}"><label><input type="checkbox" data-k="${esc('own:' + o)}" ${chk['own:' + o] ? 'checked' : ''}><span class="nm">${esc(o)}</span></label>
-        <button class="btn btn-small" data-own="${esc(o)}" aria-label="Премахни">✕</button></li>`).join('')}</ul></section>` : ''}
+      ${own.length ? `<section><h3>Други</h3><ul>${own.map(o => `<li class="${chk[ownKey(o)] ? 'done' : ''}"><label><input type="checkbox" data-k="${esc(ownKey(o))}" ${chk[ownKey(o)] ? 'checked' : ''}><span class="nm">${esc(o.n)}</span></label>
+        <button class="own-am${o.q ? ' am' : ''}" data-am="${esc(o.n)}" title="Промени количеството">${o.q ? esc(ownAmount(o)) : '+ кол.'}</button>
+        <button class="btn btn-small" data-own="${esc(o.n)}" aria-label="Премахни">✕</button></li>`).join('')}</ul></section>` : ''}
     </div>
     <p class="hint">Количествата са събрани от всички рецепти; когато мерните единици са различни (напр. г и с.л.), се показват отделно.</p>`;
   m.querySelectorAll('.sr').forEach(row => {
@@ -137,8 +244,25 @@ function viewShopList() {
     const k = loadJSON(LIST_CHK, {}); if (c.checked) k[c.dataset.k] = true; else delete k[c.dataset.k];
     saveJSON(LIST_CHK, k); c.closest('li').classList.toggle('done', c.checked);
   });
-  m.querySelectorAll('[data-own]').forEach(b => b.onclick = () => { saveJSON(LIST_OWN, loadJSON(LIST_OWN, []).filter(x => x !== b.dataset.own)); viewShopList(); });
-  $('#ownForm').onsubmit = e => { e.preventDefault(); const v = $('#ownIn').value.trim(); if (!v) return; const o = loadJSON(LIST_OWN, []); if (!o.includes(v)) o.push(v); saveJSON(LIST_OWN, o); viewShopList(); };
+  m.querySelectorAll('[data-own]').forEach(b => b.onclick = () => { removeOwn(b.dataset.own); viewShopList(); });
+  m.querySelectorAll('[data-am]').forEach(b => b.onclick = () => editOwnAmount(b));
+  let unitTouched = false;
+  $('#ownUnit').onchange = () => { unitTouched = true; };
+  $('#ownIn').oninput = () => {
+    const p = loadProducts().find(x => sameName(x.n, $('#ownIn').value));
+    if (!unitTouched) $('#ownUnit').value = p?.u || 'бр.';
+    renderProducts();
+  };
+  $('#ownForm').onsubmit = e => {
+    e.preventDefault();
+    const v = $('#ownIn').value.trim().replace(/\s+/g, ' '), q = readQty($('#ownQty').value);
+    if (!v) return $('#ownIn').focus();
+    if (Number.isNaN(q)) { toast('Провери количеството'); return $('#ownQty').focus(); }
+    const saved = loadProducts().find(p => sameName(p.n, v));
+    addOwn(saved ? saved.n : v[0].toUpperCase() + v.slice(1), q, $('#ownUnit').value);
+    viewShopList(); $('#ownIn').focus();
+  };
+  renderProducts();
   $('#shareList').onclick = async () => {
     const txt = 'Пазарски списък\n\n' + listText(items);
     try { if (navigator.share) { await navigator.share({ title: 'Пазарски списък', text: txt }); return; } } catch (e) { if (e.name === 'AbortError') return; }
