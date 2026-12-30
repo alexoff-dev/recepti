@@ -102,6 +102,7 @@ const LIST_GRP = 'recepti.list.groups';    // {ключ: група}, избра
 const PROD_FOLD = 'recepti.products.fold'; // true: „Моите продукти“ е сгънато
 const PROD_TOP = 12;
 let prodAll = false, prodEdit = false;
+let prodSearch = false; // true само докато се пише в полето; избран продукт или „Готово“ връщат целия списък
 
 const sameName = (a, b) => norm(a).trim() === norm(b).trim();
 function loadOwn() { return loadJSON(LIST_OWN, []).map(o => typeof o === 'string' ? { n: o, q: null, u: '' } : o); }
@@ -164,18 +165,17 @@ function addOwn(n, q, u) {
 function pickProduct(p) {
   $('#ownIn').value = p.n; $('#ownQty').value = p.q ? String(p.q).replace('.', ',') : '';
   $('#ownUnit').value = p.u || 'бр.'; $('#ownGrp').value = groupOf(p.n);
-  renderProducts();
+  prodSearch = false; renderProducts();
 }
 function renderProducts() {
-  const box = $('#ownProds'), q = norm($('#ownIn').value).trim(), onKeys = new Set(loadOwn().map(o => prodKey(o.n)));
+  const box = $('#ownProds'), q = prodSearch ? norm($('#ownIn').value).trim() : '', onKeys = new Set(loadOwn().map(o => prodKey(o.n)));
   const all = loadProducts().sort((a, b) => b.c - a.c || b.t - a.t || a.n.localeCompare(b.n, 'bg'));
   if (!all.length) prodEdit = false;
   const fold = !q && loadJSON(PROD_FOLD, false); // при търсене резултатите се виждат винаги
   const found = q ? all.filter(p => norm(p.n).includes(q)) : all;
   const show = q || prodAll || prodEdit ? found : found.slice(0, PROD_TOP);
-  box.hidden = !show.length;
-  box.innerHTML = `<div class="op-head">${q ? '<span class="muted">Намерени продукти</span>'
-      : `<button type="button" class="op-fold" data-fold aria-expanded="${!fold}">${fold ? '▸' : '▾'} Моите продукти (${all.length})</button>`}
+  box.hidden = !all.length;
+  box.innerHTML = `<div class="op-head"><button type="button" class="op-fold" data-fold aria-expanded="${!fold}">${fold ? '▸' : '▾'} ${q ? `Намерени продукти (${found.length})` : `Моите продукти (${all.length})`}</button>
       ${!q && !fold && !prodEdit && all.length > PROD_TOP ? `<button type="button" class="op-link" data-all>${prodAll ? 'Покажи по-малко' : 'Покажи всички'}</button>` : ''}
       ${fold ? '' : `<button type="button" class="op-link" data-edit>${prodEdit ? 'Готово' : 'Редактирай'}</button>`}</div>
     <div class="op-chips" ${fold ? 'hidden' : ''}>${show.map(p => {
@@ -185,8 +185,8 @@ function renderProducts() {
   const all_ = box.querySelector('[data-all]');
   if (all_) all_.onclick = () => { prodAll = !prodAll; renderProducts(); };
   const foldBtn = box.querySelector('[data-fold]'), editBtn = box.querySelector('[data-edit]');
-  if (foldBtn) foldBtn.onclick = () => { prodEdit = false; saveJSON(PROD_FOLD, !fold); renderProducts(); box.querySelector('[data-fold]').focus(); };
-  if (editBtn) editBtn.onclick = () => { prodEdit = !prodEdit; renderProducts(); };
+  foldBtn.onclick = () => { prodEdit = prodSearch = false; saveJSON(PROD_FOLD, !fold); renderProducts(); box.querySelector('[data-fold]').focus(); };
+  if (editBtn) editBtn.onclick = () => { prodEdit = !prodEdit; if (!prodEdit) prodSearch = false; renderProducts(); };
   box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
     const p = all.find(x => x.n === b.dataset.p);
     if (prodEdit) { saveJSON(LIST_PROD, all.filter(x => x !== p)); return renderProducts(); }
@@ -305,7 +305,7 @@ function viewShopList() {
     const v = $('#ownIn').value, p = loadProducts().find(x => sameName(x.n, v));
     if (!unitTouched) $('#ownUnit').value = p?.u || 'бр.';
     if (!grpTouched) $('#ownGrp').value = v.trim() ? groupOf(v) : 'Други';
-    renderProducts();
+    prodSearch = true; renderProducts();
   };
   // Enter (✓ на телефона) след името води към количеството, а не добавя веднага
   $('#ownIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && $('#ownIn').value.trim()) { e.preventDefault(); $('#ownQty').focus(); } };
