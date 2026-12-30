@@ -8,6 +8,7 @@ const LIST_OWN = 'recepti.list.own';  // [{n, q, u}] ръчно добавени
 const LIST_PROD = 'recepti.products'; // [{n, q, u, c, t}] запомнени продукти: последно количество, брой ползвания, време
 const LIST_HID = 'recepti.list.hid';  // {id на рецепта: [ключове на махнатите ѝ продукти]}
 const LIST_QTY = 'recepti.list.qty';  // {ключ: {q, u, ids}} променено количество вместо сбора от рецептите ids
+const LIST_FOLD = 'recepti.list.fold'; // {група: true} сгънати групи
 S.list = loadJSON(LIST_KEY, []);
 
 function inList(id) { return S.list.some(x => x.id === id); }
@@ -295,9 +296,11 @@ function redrawList(toForm = false) {
   pinScroll(to);
 }
 
+const groupCount = (n, done) => done ? `${done} от ${n} взети` : String(n);
+
 function viewShopList() {
   renderSidebar();
-  const chk = loadJSON(LIST_CHK, {}), items = buildList();
+  const chk = loadJSON(LIST_CHK, {}), items = buildList(), folded = loadJSON(LIST_FOLD, {});
   const hidden = new Set(Object.values(loadJSON(LIST_HID, {})).flat()).size;
   const done = items.filter(i => chk[i.key]).length;
   const m = $('#main');
@@ -319,7 +322,7 @@ function viewShopList() {
       <button class="op-link op-danger" id="clrList">Изчисти</button>
     </div>` : ''}
     <div class="shop-list">
-      ${groupByAisle(items).map(([a, its]) => `<section><h3>${esc(a)}</h3><ul>${its.map(i => itemHTML(i, chk[i.key])).join('')}</ul></section>`).join('')}
+      ${groupByAisle(items).map(([a, its]) => `<section><h3><button type="button" class="grp" data-grp="${esc(a)}" aria-expanded="${!folded[a]}"><span class="g-name">${esc(a)}</span><span class="g-n">${groupCount(its.length, its.filter(i => chk[i.key]).length)}</span></button></h3><ul ${folded[a] ? 'hidden' : ''}>${its.map(i => itemHTML(i, chk[i.key])).join('')}</ul></section>`).join('')}
     </div>
     ${hidden ? `<button class="op-link" id="unhide">↩︎ Върни махнатите продукти (${hidden})</button>` : ''}
     <p class="hint">Докосни количеството, за да го промениш. Еднаквите продукти от рецептите и ръчно добавените са събрани заедно; когато мерните единици са различни (напр. г и с.л.), се показват отделно.</p>`;
@@ -333,6 +336,13 @@ function viewShopList() {
   m.querySelectorAll('.shop-list input[type=checkbox]').forEach(c => c.onchange = () => {
     const k = loadJSON(LIST_CHK, {}); if (c.checked) k[c.dataset.k] = true; else delete k[c.dataset.k];
     saveJSON(LIST_CHK, k); c.closest('li').classList.toggle('done', c.checked);
+    const sec = c.closest('section'), all = sec.querySelectorAll('li');
+    sec.querySelector('.g-n').textContent = groupCount(all.length, sec.querySelectorAll('li.done').length);
+  });
+  m.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => {
+    const all = loadJSON(LIST_FOLD, {}), g = b.dataset.grp, ul = b.closest('section').querySelector('ul');
+    if (all[g]) delete all[g]; else all[g] = true;
+    saveJSON(LIST_FOLD, all); ul.hidden = !!all[g]; b.setAttribute('aria-expanded', !all[g]);
   });
   m.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { hideItem(items.find(i => i.key === b.dataset.hide)); redrawList(); });
   if (hidden) $('#unhide').onclick = () => { saveJSON(LIST_HID, {}); redrawList(); };
@@ -363,6 +373,7 @@ function viewShopList() {
     const saved = loadProducts().find(p => sameName(p.n, v)), n = saved ? saved.n : v[0].toUpperCase() + v.slice(1);
     setGroup(n, $('#ownGrp').value);
     addOwn(n, q, $('#ownUnit').value);
+    const open = loadJSON(LIST_FOLD, {}); delete open[groupOf(n)]; saveJSON(LIST_FOLD, open); // добавеното да се вижда
     redrawList(true);
   };
   renderProducts();
