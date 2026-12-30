@@ -56,8 +56,14 @@
   .ninja { margin-top: 4mm; border: .4mm solid #3f6b4f; border-radius: 3mm; padding: 2.5mm 4mm; font-size: 9.3pt; break-inside: avoid; }
   .ninja h4 { font-size: 10.5pt; margin: 0 0 1mm; color: #3f6b4f; }
   .ninja ol { margin: 1mm 0 0; padding-left: 5mm; }
-  table.gi { width: 100%; border-collapse: collapse; font: 8.5pt "Segoe UI", Arial, sans-serif; }
+  /* всяка страница е отделна таблица: ширините са фиксирани на клетките, за да съвпадат колоните */
+  table.gi { width: 100%; table-layout: fixed; border-collapse: collapse; font: 8.5pt "Segoe UI", Arial, sans-serif; }
   table.gi th, table.gi td { border-bottom: .2mm solid #ddd; padding: 1mm 2mm; text-align: left; }
+  table.gi :is(th, td):nth-child(1) { width: 40%; }
+  table.gi :is(th, td):nth-child(2) { width: 9%; }
+  table.gi :is(th, td):nth-child(3) { width: 15%; }
+  table.gi :is(th, td):nth-child(4) { width: 15%; }
+  table.gi :is(th, td):nth-child(5) { width: 21%; }
   table.gi th { background: #eef3ef; }
   table.gi thead { display: table-header-group; }
   .g { display: inline-block; min-width: 8mm; text-align: center; color: #fff; border-radius: 1mm; }
