@@ -6,6 +6,7 @@ const LIST_KEY = 'recepti.list';      // [{id, f}]
 const LIST_CHK = 'recepti.list.chk';  // {ключ: true}
 const LIST_OWN = 'recepti.list.own';  // [{n, q, u}] ръчно добавени (в старите списъци: само текст)
 const LIST_PROD = 'recepti.products'; // [{n, q, u, c, t}] запомнени продукти: последно количество, брой ползвания, време
+const LIST_HID = 'recepti.list.hid';  // {id на рецепта: [ключове на махнатите ѝ продукти]}
 S.list = loadJSON(LIST_KEY, []);
 
 function inList(id) { return S.list.some(x => x.id === id); }
@@ -14,7 +15,9 @@ function addToList(id, f = 1) {
   if (e) e.f = f; else S.list.push({ id, f });
   saveJSON(LIST_KEY, S.list); updateListCount();
 }
-function removeFromList(id) { S.list = S.list.filter(x => x.id !== id); saveJSON(LIST_KEY, S.list); updateListCount(); }
+function removeFromList(id) {
+  const hid = loadJSON(LIST_HID, {}); delete hid[id]; saveJSON(LIST_HID, hid);
+  S.list = S.list.filter(x => x.id !== id); saveJSON(LIST_KEY, S.list); updateListCount(); }
 function updateListCount() { const el = $('#listCount'); if (el) el.textContent = S.list.length; }
 
 const AISLES = [
@@ -62,21 +65,28 @@ function parseIngredient(line, f) {
 }
 
 function buildList() {
-  const items = new Map();
+  const items = new Map(), hid = loadJSON(LIST_HID, {});
   for (const { id, f } of S.list) {
     const r = S.byId.get(id); if (!r) continue;
     for (const g of r.ingredients || []) for (const line of g.items) {
       if (/^\s*$/.test(line) || line.trim().endsWith(':')) continue;
       const p = parseIngredient(line, f || 1);
-      if (!p.key) continue;
-      const it = items.get(p.key) || { name: p.name, key: p.key, amounts: {}, loose: [], from: new Set(), aisle: aisleFor(p.name) };
+      if (!p.key || hid[id]?.includes(p.key)) continue;
+      const it = items.get(p.key) || { name: p.name, key: p.key, amounts: {}, loose: [], from: new Set(), ids: new Set(), aisle: aisleFor(p.name) };
       if (p.qty > 0) it.amounts[p.unit] = (it.amounts[p.unit] || 0) + p.qty;
       else it.loose.push(p.raw);
-      it.from.add(r.title);
+      it.from.add(r.title); it.ids.add(id);
       items.set(p.key, it);
     }
   }
   return [...items.values()];
+}
+/* маха продукта само за рецептите, които са в списъка сега; нова рецепта със същия продукт пак го добавя */
+function hideItem(it) {
+  const hid = loadJSON(LIST_HID, {}), chk = loadJSON(LIST_CHK, {});
+  for (const id of it.ids) hid[id] = [...(hid[id] || []), it.key];
+  delete chk[it.key];
+  saveJSON(LIST_HID, hid); saveJSON(LIST_CHK, chk);
 }
 function fmtAmount(v, unit) {
   if (unit === 'г' || unit === 'мл') {
@@ -205,6 +215,7 @@ function viewShopList() {
   renderSidebar();
   const chk = loadJSON(LIST_CHK, {}), own = loadOwn();
   const items = buildList();
+  const hidden = new Set(Object.values(loadJSON(LIST_HID, {})).flat()).size;
   const done = items.filter(i => chk[i.key]).length + own.filter(o => chk[ownKey(o)]).length;
   const m = $('#main');
   m.innerHTML = `<div class="list-head"><h1>Пазарски списък</h1><span class="muted">${items.length + own.length} ${items.length + own.length === 1 ? 'продукт' : 'продукта'}${done ? ` · ${done} взети` : ''}</span></div>
@@ -226,12 +237,14 @@ function viewShopList() {
       ${groupByAisle(items).map(([a, its]) => `<section><h3>${esc(a)}</h3><ul>${its.map(i => `<li class="${chk[i.key] ? 'done' : ''}">
         <label><input type="checkbox" data-k="${esc(i.key)}" ${chk[i.key] ? 'checked' : ''}><span class="nm">${esc(i.name)}</span>
         <span class="am">${esc(amountStr(i))}${i.loose.length && !Object.keys(i.amounts).length ? '' : ''}</span></label>
+        <button class="btn btn-small" data-hide="${esc(i.key)}" aria-label="Премахни ${esc(i.name)}">✕</button>
         ${i.loose.length && !Object.keys(i.amounts).length ? `<div class="from">${esc([...new Set(i.loose)].slice(0, 2).join('; '))}</div>` : ''}
         ${i.from.size > 1 ? `<div class="from">за ${esc([...i.from].join(', '))}</div>` : ''}</li>`).join('')}</ul></section>`).join('')}
       ${own.length ? `<section><h3>Други</h3><ul>${own.map(o => `<li class="${chk[ownKey(o)] ? 'done' : ''}"><label><input type="checkbox" data-k="${esc(ownKey(o))}" ${chk[ownKey(o)] ? 'checked' : ''}><span class="nm">${esc(o.n)}</span></label>
         <button class="own-am${o.q ? ' am' : ''}" data-am="${esc(o.n)}" title="Промени количеството">${o.q ? esc(ownAmount(o)) : '+ кол.'}</button>
         <button class="btn btn-small" data-own="${esc(o.n)}" aria-label="Премахни">✕</button></li>`).join('')}</ul></section>` : ''}
     </div>
+    ${hidden ? `<button class="op-link" id="unhide">↩ Върни махнатите продукти (${hidden})</button>` : ''}
     <p class="hint">Количествата са събрани от всички рецепти; когато мерните единици са различни (напр. г и с.л.), се показват отделно.</p>`;
   m.querySelectorAll('.sr').forEach(row => {
     const id = row.dataset.id, inp = row.querySelector('input');
@@ -244,6 +257,8 @@ function viewShopList() {
     const k = loadJSON(LIST_CHK, {}); if (c.checked) k[c.dataset.k] = true; else delete k[c.dataset.k];
     saveJSON(LIST_CHK, k); c.closest('li').classList.toggle('done', c.checked);
   });
+  m.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { hideItem(items.find(i => i.key === b.dataset.hide)); viewShopList(); });
+  if (hidden) $('#unhide').onclick = () => { saveJSON(LIST_HID, {}); viewShopList(); };
   m.querySelectorAll('[data-own]').forEach(b => b.onclick = () => { removeOwn(b.dataset.own); viewShopList(); });
   m.querySelectorAll('[data-am]').forEach(b => b.onclick = () => editOwnAmount(b));
   let unitTouched = false;
@@ -269,7 +284,7 @@ function viewShopList() {
     try { await navigator.clipboard.writeText(txt); toast('Списъкът е копиран'); } catch { toast('Не успях да копирам списъка'); }
   };
   $('#unchk').onclick = () => { saveJSON(LIST_CHK, {}); viewShopList(); };
-  $('#clrList').onclick = () => { if (confirm('Да изчистя ли пазарския списък?')) { S.list = []; saveJSON(LIST_KEY, []); saveJSON(LIST_CHK, {}); saveJSON(LIST_OWN, []); updateListCount(); viewShopList(); } };
+  $('#clrList').onclick = () => { if (confirm('Да изчистя ли пазарския списък?')) { S.list = []; saveJSON(LIST_KEY, []); saveJSON(LIST_CHK, {}); saveJSON(LIST_OWN, []); saveJSON(LIST_HID, {}); updateListCount(); viewShopList(); } };
 }
 
 /* ---------- режим „Готвя“ ---------- */
