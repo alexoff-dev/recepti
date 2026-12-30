@@ -100,6 +100,7 @@ function fmtAmount(v, unit) {
 const OWN_UNITS = { 'бр.': 'бр.', 'кг': 'кг', 'г': 'г', 'л': 'л', 'мл': 'мл', 'пакет': 'пакета', 'кутия': 'кутии', 'консерва': 'консерви',
   'бутилка': 'бутилки', 'буркан': 'буркана', 'връзка': 'връзки', 'глава': 'глави', 'ролка': 'ролки' }; // единствено: множествено
 const UNIT_BASE = { 'кг': ['г', 1000], 'г': ['г', 1], 'л': ['мл', 1000], 'мл': ['мл', 1] };
+const PROD_FOLD = 'recepti.products.fold'; // true: „Моите продукти“ е сгънато
 const PROD_TOP = 12;
 let prodAll = false, prodEdit = false;
 
@@ -156,19 +157,23 @@ function renderProducts() {
   const box = $('#ownProds'), q = norm($('#ownIn').value).trim(), own = loadOwn();
   const all = loadProducts().sort((a, b) => b.c - a.c || b.t - a.t || a.n.localeCompare(b.n, 'bg'));
   if (!all.length) prodEdit = false;
+  const fold = !q && loadJSON(PROD_FOLD, false); // при търсене резултатите се виждат винаги
   const found = q ? all.filter(p => norm(p.n).includes(q)) : all;
   const show = q || prodAll || prodEdit ? found : found.slice(0, PROD_TOP);
   box.hidden = !show.length;
-  box.innerHTML = `<div class="op-head"><span class="muted">${q ? 'Намерени продукти' : 'Моите продукти'}</span>
-      ${!q && !prodEdit && all.length > PROD_TOP ? `<button type="button" class="op-link" data-all>${prodAll ? 'Покажи по-малко' : `Всички (${all.length})`}</button>` : ''}
-      <button type="button" class="op-link" data-edit>${prodEdit ? 'Готово' : 'Редактирай'}</button></div>
-    <div class="op-chips">${show.map(p => {
+  box.innerHTML = `<div class="op-head">${q ? '<span class="muted">Намерени продукти</span>'
+      : `<button type="button" class="op-fold" data-fold aria-expanded="${!fold}">${fold ? '▸' : '▾'} Моите продукти (${all.length})</button>`}
+      ${!q && !fold && !prodEdit && all.length > PROD_TOP ? `<button type="button" class="op-link" data-all>${prodAll ? 'Покажи по-малко' : 'Покажи всички'}</button>` : ''}
+      ${fold ? '' : `<button type="button" class="op-link" data-edit>${prodEdit ? 'Готово' : 'Редактирай'}</button>`}</div>
+    <div class="op-chips" ${fold ? 'hidden' : ''}>${show.map(p => {
       const on = !prodEdit && own.some(o => sameName(o.n, p.n)), am = ownAmount(p);
       return `<button type="button" class="op-chip${on ? ' on' : ''}" data-p="${esc(p.n)}" ${prodEdit ? `aria-label="Забрави ${esc(p.n)}"` : `aria-pressed="${on}"`}>${prodEdit ? '✕ ' : on ? '✓ ' : '+ '}${esc(p.n)}${am && !prodEdit ? ` <small>${esc(am)}</small>` : ''}</button>`;
     }).join('')}</div>`;
   const all_ = box.querySelector('[data-all]');
   if (all_) all_.onclick = () => { prodAll = !prodAll; renderProducts(); };
-  box.querySelector('[data-edit]').onclick = () => { prodEdit = !prodEdit; renderProducts(); };
+  const foldBtn = box.querySelector('[data-fold]'), editBtn = box.querySelector('[data-edit]');
+  if (foldBtn) foldBtn.onclick = () => { prodEdit = false; saveJSON(PROD_FOLD, !fold); renderProducts(); box.querySelector('[data-fold]').focus(); };
+  if (editBtn) editBtn.onclick = () => { prodEdit = !prodEdit; renderProducts(); };
   box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
     const p = all.find(x => x.n === b.dataset.p);
     if (prodEdit) { saveJSON(LIST_PROD, all.filter(x => x !== p)); return renderProducts(); }
