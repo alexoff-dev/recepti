@@ -212,7 +212,7 @@ function editAmount(btn, name, { q, u }, save) {
     if (Number.isNaN(nq)) return toast('Провери количеството');
     if (nq !== (q || null) || (nq && nu !== u)) save(nq, nu);
     setGroup(name, g);
-    viewShopList();
+    redrawList();
   };
 }
 function editOwnAmount(btn) {
@@ -261,6 +261,36 @@ function itemHTML(i, done) {
     ${!single && i.own.length ? `<div class="from">ръчно: ${i.own.map(ownBtn).join(' + ')}</div>` : ''}</li>`;
 }
 
+/* задържа страницата на място, докато клавиатурата на телефона се скрива; докосване от потребителя го прекъсва */
+let pinStop = null;
+function pinScroll(y, ms = 700) {
+  if (pinStop) pinStop();
+  const end = performance.now() + ms, evs = ['touchstart', 'wheel', 'hashchange'];
+  let on = true;
+  const stop = pinStop = () => { on = false; pinStop = null; evs.forEach(e => window.removeEventListener(e, stop)); };
+  evs.forEach(e => window.addEventListener(e, stop, { passive: true }));
+  const tick = () => {
+    if (!on) return;
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+    if (performance.now() < end) requestAnimationFrame(tick); else stop();
+  };
+  tick();
+}
+/* прерисува списъка след промяна. Полето се освобождава преди това: iPhone превърта страницата,
+   ако поле с отворена клавиатура изчезне. toForm: полето за добавяне да остане на екрана */
+function redrawList(toForm = false) {
+  const y = window.scrollY;
+  if ($('#main').contains(document.activeElement)) document.activeElement.blur();
+  viewShopList();
+  window.scrollTo(0, y);
+  let to = y;
+  if (toForm) {
+    const top = $('#ownForm').getBoundingClientRect().top, bar = $('.topbar').getBoundingClientRect().height;
+    if (top < bar || top > window.innerHeight * 0.7) to = Math.max(0, window.scrollY + top - bar - 12);
+  }
+  pinScroll(to);
+}
+
 function viewShopList() {
   renderSidebar();
   const chk = loadJSON(LIST_CHK, {}), items = buildList();
@@ -291,8 +321,8 @@ function viewShopList() {
     <p class="hint">Докосни количеството, за да го промениш. Еднаквите продукти от рецептите и ръчно добавените са събрани заедно; когато мерните единици са различни (напр. г и с.л.), се показват отделно.</p>`;
   m.querySelectorAll('.sr').forEach(row => {
     const id = row.dataset.id, inp = row.querySelector('input');
-    const set = v => { addToList(id, Math.max(0.25, Math.round(v * 4) / 4)); viewShopList(); };
-    row.querySelector('[data-rm]').onclick = () => { removeFromList(id); viewShopList(); };
+    const set = v => { addToList(id, Math.max(0.25, Math.round(v * 4) / 4)); redrawList(); };
+    row.querySelector('[data-rm]').onclick = () => { removeFromList(id); redrawList(); };
     row.querySelectorAll('[data-d]').forEach(b => b.onclick = () => set(parseFloat(inp.value) + (b.dataset.d === '+' ? 0.5 : -0.5)));
     inp.onchange = () => { const v = parseFloat(String(inp.value).replace(',', '.')); if (v > 0) set(v); };
   });
@@ -300,11 +330,11 @@ function viewShopList() {
     const k = loadJSON(LIST_CHK, {}); if (c.checked) k[c.dataset.k] = true; else delete k[c.dataset.k];
     saveJSON(LIST_CHK, k); c.closest('li').classList.toggle('done', c.checked);
   });
-  m.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { hideItem(items.find(i => i.key === b.dataset.hide)); viewShopList(); });
-  if (hidden) $('#unhide').onclick = () => { saveJSON(LIST_HID, {}); viewShopList(); };
+  m.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { hideItem(items.find(i => i.key === b.dataset.hide)); redrawList(); });
+  if (hidden) $('#unhide').onclick = () => { saveJSON(LIST_HID, {}); redrawList(); };
   m.querySelectorAll('[data-am]').forEach(b => b.onclick = () => editOwnAmount(b));
   m.querySelectorAll('[data-ram]').forEach(b => b.onclick = () => editRecipeAmount(b, items.find(i => i.key === b.dataset.ram)));
-  m.querySelectorAll('[data-orig]').forEach(b => b.onclick = () => { dropQty((o, k) => k === b.dataset.orig); viewShopList(); });
+  m.querySelectorAll('[data-orig]').forEach(b => b.onclick = () => { dropQty((o, k) => k === b.dataset.orig); redrawList(); });
   let unitTouched = false, grpTouched = false;
   $('#ownUnit').onchange = () => { unitTouched = true; };
   $('#ownGrp').onchange = () => { grpTouched = true; };
@@ -315,8 +345,8 @@ function viewShopList() {
     prodSearch = true; renderProducts();
   };
   // Enter (✓ на телефона) след името води към количеството, а не добавя веднага
-  $('#ownIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && $('#ownIn').value.trim()) { e.preventDefault(); $('#ownQty').focus(); } };
-  $('#ownQty').onfocus = () => $('#ownQty').select();
+  $('#ownIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && $('#ownIn').value.trim()) { e.preventDefault(); const y = window.scrollY; $('#ownQty').focus({ preventScroll: true }); pinScroll(y); } };
+  $('#ownQty').onfocus = () => { if ($('#ownQty').value) $('#ownQty').select(); };
   m.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
     const q = stepQty(readQty($('#ownQty').value) || 0, $('#ownUnit').value, +b.dataset.q);
     $('#ownQty').value = q ? String(q).replace('.', ',') : '';
@@ -329,7 +359,7 @@ function viewShopList() {
     const saved = loadProducts().find(p => sameName(p.n, v)), n = saved ? saved.n : v[0].toUpperCase() + v.slice(1);
     setGroup(n, $('#ownGrp').value);
     addOwn(n, q, $('#ownUnit').value);
-    viewShopList();
+    redrawList(true);
   };
   renderProducts();
   if ($('#shareList')) $('#shareList').onclick = async () => {
@@ -337,8 +367,8 @@ function viewShopList() {
     try { if (navigator.share) { await navigator.share({ title: 'Пазарски списък', text: txt }); return; } } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(txt); toast('Списъкът е копиран'); } catch { toast('Не успях да копирам списъка'); }
   };
-  if ($('#unchk')) $('#unchk').onclick = () => { saveJSON(LIST_CHK, {}); viewShopList(); };
-  if ($('#clrList')) $('#clrList').onclick = () => { if (confirm('Да изчистя ли пазарския списък?')) { S.list = []; saveJSON(LIST_KEY, []); saveJSON(LIST_CHK, {}); saveJSON(LIST_OWN, []); saveJSON(LIST_HID, {}); saveJSON(LIST_QTY, {}); updateListCount(); viewShopList(); } };
+  if ($('#unchk')) $('#unchk').onclick = () => { saveJSON(LIST_CHK, {}); redrawList(); };
+  if ($('#clrList')) $('#clrList').onclick = () => { if (confirm('Да изчистя ли пазарския списък?')) { S.list = []; saveJSON(LIST_KEY, []); saveJSON(LIST_CHK, {}); saveJSON(LIST_OWN, []); saveJSON(LIST_HID, {}); saveJSON(LIST_QTY, {}); updateListCount(); redrawList(); } };
 }
 
 /* ---------- режим „Готвя“ ---------- */
