@@ -1,12 +1,12 @@
 /* Офлайн работа: приложението и данните се зареждат от мрежата, когато има връзка,
    а без интернет — от кеша. Снимките се кешират при първо отваряне. */
-const VER = 'v10';
+const VER = 'v11';
 const CORE = `core-${VER}`, IMG = `img-${VER}`, IMG_MAX = 600;
 const PRECACHE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/products.js', 'js/extras.js', 'js/github.js', 'manifest.webmanifest',
   'data/recipes.json', 'data/gi.json', 'data/products.json', 'data/config.json', 'images/icon-192.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CORE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CORE).then(c => c.addAll(PRECACHE.map(u => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![CORE, IMG].includes(k)).map(k => caches.delete(k))))
@@ -16,7 +16,8 @@ self.addEventListener('activate', e => {
 async function networkFirst(req) {
   const c = await caches.open(CORE);
   try {
-    const res = await fetch(req);
+    // no-cache: пита сървъра има ли промяна, иначе браузърът ползва старите файлове до 10 минути след публикуване
+    const res = await fetch(req, { cache: 'no-cache' });
     if (res.ok) c.put(req, res.clone());
     return res;
   } catch {
