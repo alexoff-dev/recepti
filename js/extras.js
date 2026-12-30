@@ -7,12 +7,13 @@ const LIST_CHK = 'recepti.list.chk';  // {ключ: true}
 const LIST_OWN = 'recepti.list.own';  // [{n, q, u}] ръчно добавени (в старите списъци: само текст)
 const LIST_PROD = 'recepti.products'; // [{n, q, u, c, t}] запомнени продукти: последно количество, брой ползвания, време
 const LIST_HID = 'recepti.list.hid';  // {id на рецепта: [ключове на махнатите ѝ продукти]}
+const LIST_QTY = 'recepti.list.qty';  // {ключ: {q, u, ids}} променено количество вместо сбора от рецептите ids
 S.list = loadJSON(LIST_KEY, []);
 
 function inList(id) { return S.list.some(x => x.id === id); }
 function addToList(id, f = 1) {
   const e = S.list.find(x => x.id === id);
-  if (e) e.f = f;
+  if (e) { if (e.f !== f) dropQty(o => o.ids.includes(id)); e.f = f; }
   else { // продукт, който вече е отметнат като взет, пак трябва да се купи за новата рецепта
     const chk = loadJSON(LIST_CHK, {});
     for (const it of recipeItems([{ id, f }])) delete chk[it.key];
@@ -21,7 +22,14 @@ function addToList(id, f = 1) {
   }
   saveJSON(LIST_KEY, S.list); updateListCount();
 }
+/* при смяна на порциите или махане на рецепта промененото количество вече не важи */
+function dropQty(match) {
+  const all = loadJSON(LIST_QTY, {});
+  for (const k of Object.keys(all)) if (match(all[k], k)) delete all[k];
+  saveJSON(LIST_QTY, all);
+}
 function removeFromList(id) {
+  dropQty(o => o.ids.includes(id));
   const hid = loadJSON(LIST_HID, {}); delete hid[id]; saveJSON(LIST_HID, hid);
   S.list = S.list.filter(x => x.id !== id); saveJSON(LIST_KEY, S.list); updateListCount(); }
 function updateListCount() { const el = $('#listCount'); if (el) el.textContent = S.list.length; }
@@ -49,15 +57,27 @@ function recipeItems(list) {
   }
   return [...items.values()];
 }
+function addOwnAmount(amounts, o, key) {
+  if (o.q > 0) { const [unit, k] = UNIT_BASE[o.u] || [plainUnit(o.u, key), 1]; addAmount(amounts, o.q * k, unit); }
+}
 /* целият списък: рецептите и ръчно добавените заедно. it.own = [{n, q, u, i}], i е мястото в LIST_OWN */
 function buildList() {
   const items = new Map(recipeItems(S.list).map(it => [it.key, { ...it, recipe: { ...it.amounts } }]));
+  for (const [key, o] of Object.entries(loadJSON(LIST_QTY, {}))) {
+    const it = items.get(key); if (!it) continue;
+    // рецепта, добавена след промяната, се прибавя към промененото количество
+    const later = S.list.filter(x => !o.ids.includes(x.id));
+    const extra = later.length ? recipeItems(later).find(x => x.key === key)?.amounts : null;
+    it.original = it.recipe; it.recipe = { ...extra };
+    addOwnAmount(it.recipe, o, key);
+    it.amounts = { ...it.recipe };
+  }
   loadOwn().forEach((o, i) => {
     const key = prodKey(o.n);
     const it = items.get(key) || { key, amounts: {}, recipe: {}, loose: [], from: new Set(), ids: new Set(), own: [] };
     if (!it.own.length) it.name = o.n;
     it.own.push({ ...o, i });
-    if (o.q > 0) { const [unit, k] = UNIT_BASE[o.u] || [plainUnit(o.u, key), 1]; addAmount(it.amounts, o.q * k, unit); }
+    addOwnAmount(it.amounts, o, key);
     items.set(key, it);
   });
   return [...items.values()].map(it => ({ ...it, aisle: groupOf(it.name) }));
@@ -66,7 +86,7 @@ function buildList() {
 function hideItem(it) {
   const hid = loadJSON(LIST_HID, {}), chk = loadJSON(LIST_CHK, {});
   for (const id of it.ids) hid[id] = [...(hid[id] || []), it.key];
-  delete chk[it.key];
+  delete chk[it.key]; dropQty((o, k) => k === it.key);
   saveJSON(LIST_OWN, loadOwn().filter(o => prodKey(o.n) !== it.key));
   saveJSON(LIST_HID, hid); saveJSON(LIST_CHK, chk);
 }
@@ -91,7 +111,7 @@ function loadProducts() {
   return ps;
 }
 function ownAmount(o) { return o.q > 0 ? String(o.q).replace('.', ',') + ' ' + (o.q === 1 ? o.u : UNIT_PLURAL[o.u] || o.u) : ''; }
-function unitOptions(sel) { return OWN_UNITS.map(u => `<option ${u === (sel || 'бр.') ? 'selected' : ''}>${u}</option>`).join(''); }
+function unitOptions(sel) { return (!sel || OWN_UNITS.includes(sel) ? OWN_UNITS : [sel, ...OWN_UNITS]).map(u => `<option ${u === (sel || 'бр.') ? 'selected' : ''}>${u}</option>`).join(''); }
 /* избраната група важи за продукта навсякъде, и когато идва от рецепта */
 function groupOf(name) { return loadJSON(LIST_GRP, {})[prodKey(name)] || aisleFor(name); }
 function setGroup(name, g) {
@@ -173,22 +193,40 @@ function renderProducts() {
     pickProduct(p);
   });
 }
-function editOwnAmount(btn) {
-  const i = +btn.dataset.am, o = loadOwn()[i], n = o.n, last = loadProducts().find(p => sameName(p.n, n));
+/* отваря полета за количество, единица и група на мястото на бутона */
+function editAmount(btn, name, { q, u }, save) {
   const f = document.createElement('form');
   f.className = 'own-edit';
-  f.innerHTML = `<input inputmode="decimal" autocomplete="off" placeholder="Кол." aria-label="Количество" value="${o.q ? String(o.q).replace('.', ',') : ''}">
-    <select aria-label="Мерна единица">${unitOptions(o.u || last?.u)}</select><select aria-label="Група">${groupOptions(groupOf(n))}</select><button class="btn btn-small btn-primary">Запази</button>`;
+  f.innerHTML = `<input inputmode="decimal" autocomplete="off" placeholder="Кол." aria-label="Количество" value="${q ? String(q).replace('.', ',') : ''}">
+    <select aria-label="Мерна единица">${unitOptions(u)}</select><select aria-label="Група">${groupOptions(groupOf(name))}</select><button class="btn btn-small btn-primary">Запази</button>`;
   btn.replaceWith(f);
   const inp = f.querySelector('input'); inp.focus(); inp.select();
   f.onsubmit = e => {
     e.preventDefault();
-    const q = readQty(inp.value), [u, g] = [...f.querySelectorAll('select')].map(x => x.value);
-    if (Number.isNaN(q)) return toast('Провери количеството');
-    saveJSON(LIST_OWN, loadOwn().map((x, j) => j === i ? { n, q, u: q ? u : '' } : x));
-    rememberProduct(n, q, u, false); setGroup(n, g);
+    const nq = readQty(inp.value), [nu, g] = [...f.querySelectorAll('select')].map(x => x.value);
+    if (Number.isNaN(nq)) return toast('Провери количеството');
+    if (nq !== (q || null) || (nq && nu !== u)) save(nq, nu);
+    setGroup(name, g);
     viewShopList();
   };
+}
+function editOwnAmount(btn) {
+  const i = +btn.dataset.am, o = loadOwn()[i], n = o.n, last = loadProducts().find(p => sameName(p.n, n));
+  editAmount(btn, n, { q: o.q, u: o.u || last?.u || 'бр.' }, (q, u) => {
+    saveJSON(LIST_OWN, loadOwn().map((x, j) => j === i ? { n, q, u: q ? u : '' } : x));
+    rememberProduct(n, q, u, false);
+  });
+}
+/* количеството от рецептите; празно поле връща сметнатото по рецепта */
+function editRecipeAmount(btn, it) {
+  let [u, q] = Object.entries(it.recipe).find(([, v]) => v > 0) || ['бр.', null];
+  if ((u === 'г' || u === 'мл') && q >= 1000) { q /= 1000; u = u === 'г' ? 'кг' : 'л'; }
+  if (q) q = Math.round(q * 100) / 100;
+  editAmount(btn, it.name, { q, u }, (nq, nu) => {
+    const all = loadJSON(LIST_QTY, {});
+    if (nq) all[it.key] = { q: nq, u: nu, ids: [...it.ids] }; else delete all[it.key];
+    saveJSON(LIST_QTY, all);
+  });
 }
 function listText(items) {
   return [...groupByAisle(items)].map(([a, its]) => `${a}:\n` + its.map(i => { const am = amountsStr(i.amounts); return `☐ ${i.name}${am ? ' – ' + am : ''}`; }).join('\n')).join('\n\n');
@@ -200,15 +238,19 @@ function groupByAisle(items) {
 }
 
 const ownBtn = o => `<button class="own-am${o.q ? ' am' : ''}" data-am="${o.i}" title="Промени количеството и групата">${o.q ? esc(ownAmount(o)) : '+ кол.'}</button>`;
+const recBtn = (i, am) => `<button class="own-am${am ? ' am' : ''}" data-ram="${esc(i.key)}" title="Промени количеството и групата">${esc(am) || '+ кол.'}</button>`;
 function itemHTML(i, done) {
-  const total = amountsStr(i.amounts), rec = amountsStr(i.recipe), single = !i.ids.size && i.own.length === 1; // само ръчно: количеството се сменя направо
+  const total = amountsStr(i.amounts), rec = amountsStr(i.recipe), byRecipe = i.ids.size > 0, both = byRecipe && i.own.length > 0;
+  const single = !both && (byRecipe || i.own.length === 1); // едно количество: сменя се направо на реда
   const loose = [...new Set(i.loose)].filter(l => !sameName(l, i.name));
+  const titles = esc([...i.from].join(', '));
   return `<li class="${done ? 'done' : ''}">
     <label><input type="checkbox" data-k="${esc(i.key)}" ${done ? 'checked' : ''}><span class="nm">${esc(i.name)}</span>
-    ${single ? '' : `<span class="am">${esc(total)}</span>`}</label>${single ? ownBtn(i.own[0]) : ''}
+    ${single ? '' : `<span class="am">${esc(total)}</span>`}</label>${single ? (byRecipe ? recBtn(i, rec) : ownBtn(i.own[0])) : ''}
     <button class="btn btn-small" data-hide="${esc(i.key)}" aria-label="Премахни ${esc(i.name)}">✕</button>
     ${!total && loose.length ? `<div class="from">${esc(loose.slice(0, 2).join('; '))}</div>` : ''}
-    ${i.from.size > 1 || (i.from.size && i.own.length) ? `<div class="from">за ${esc([...i.from].join(', '))}${rec && i.own.length ? `: ${esc(rec)}` : ''}</div>` : ''}
+    ${both ? `<div class="from">за ${titles}: ${recBtn(i, rec)}</div>` : i.from.size > 1 ? `<div class="from">за ${titles}</div>` : ''}
+    ${i.original ? `<div class="from">${amountsStr(i.original) ? `по рецепта: ${esc(amountsStr(i.original))}` : 'без количество в рецептата'} <button class="own-am" data-orig="${esc(i.key)}">↩ Върни</button></div>` : ''}
     ${!single && i.own.length ? `<div class="from">ръчно: ${i.own.map(ownBtn).join(' + ')}</div>` : ''}</li>`;
 }
 
@@ -254,6 +296,8 @@ function viewShopList() {
   m.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { hideItem(items.find(i => i.key === b.dataset.hide)); viewShopList(); });
   if (hidden) $('#unhide').onclick = () => { saveJSON(LIST_HID, {}); viewShopList(); };
   m.querySelectorAll('[data-am]').forEach(b => b.onclick = () => editOwnAmount(b));
+  m.querySelectorAll('[data-ram]').forEach(b => b.onclick = () => editRecipeAmount(b, items.find(i => i.key === b.dataset.ram)));
+  m.querySelectorAll('[data-orig]').forEach(b => b.onclick = () => { dropQty((o, k) => k === b.dataset.orig); viewShopList(); });
   let unitTouched = false, grpTouched = false;
   $('#ownUnit').onchange = () => { unitTouched = true; };
   $('#ownGrp').onchange = () => { grpTouched = true; };
@@ -287,7 +331,7 @@ function viewShopList() {
     try { await navigator.clipboard.writeText(txt); toast('Списъкът е копиран'); } catch { toast('Не успях да копирам списъка'); }
   };
   if ($('#unchk')) $('#unchk').onclick = () => { saveJSON(LIST_CHK, {}); viewShopList(); };
-  if ($('#clrList')) $('#clrList').onclick = () => { if (confirm('Да изчистя ли пазарския списък?')) { S.list = []; saveJSON(LIST_KEY, []); saveJSON(LIST_CHK, {}); saveJSON(LIST_OWN, []); saveJSON(LIST_HID, {}); updateListCount(); viewShopList(); } };
+  if ($('#clrList')) $('#clrList').onclick = () => { if (confirm('Да изчистя ли пазарския списък?')) { S.list = []; saveJSON(LIST_KEY, []); saveJSON(LIST_CHK, {}); saveJSON(LIST_OWN, []); saveJSON(LIST_HID, {}); saveJSON(LIST_QTY, {}); updateListCount(); viewShopList(); } };
 }
 
 /* ---------- режим „Готвя“ ---------- */
