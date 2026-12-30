@@ -215,7 +215,9 @@ a.shop{text-decoration:none;font-size:.9em}
 .op-chip{padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.95em;cursor:pointer;text-align:left}
 .op-chip small{color:var(--muted)}
 .op-chip.on{background:var(--accent-soft);border-color:var(--accent)}
-.own-am{border:0;background:none;color:var(--accent);font:inherit;cursor:pointer;padding:6px 4px}
+.own-am{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--accent);font:inherit;cursor:pointer;padding:5px 9px;white-space:nowrap}
+.own-am svg{color:var(--accent);flex:none}
+#newVer{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));z-index:150;box-shadow:var(--shadow);white-space:nowrap}
 .shop-list .own-am.am{color:var(--ink);font-weight:600}
 .own-edit{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .own-edit input{width:64px;padding:.3em .4em}

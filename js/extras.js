@@ -237,20 +237,20 @@ function groupByAisle(items) {
   return [...m].filter(([, v]) => v.length);
 }
 
-const ownBtn = o => `<button class="own-am${o.q ? ' am' : ''}" data-am="${o.i}" title="Промени количеството и групата">${o.q ? esc(ownAmount(o)) : '+ кол.'}</button>`;
-const recBtn = (i, am) => `<button class="own-am${am ? ' am' : ''}" data-ram="${esc(i.key)}" title="Промени количеството и групата">${esc(am) || '+ кол.'}</button>`;
+const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20l1-5L16 4l4 4L9 19z"/></svg>';
+const ownBtn = o => `<button class="own-am${o.q ? ' am' : ''}" data-am="${o.i}" title="Промени количеството и групата">${o.q ? esc(ownAmount(o)) : '+ кол.'}${PEN}</button>`;
+const recBtn = (i, am) => `<button class="own-am${am ? ' am' : ''}" data-ram="${esc(i.key)}" title="Промени количеството и групата">${esc(am) || '+ кол.'}${PEN}</button>`;
 function itemHTML(i, done) {
   const total = amountsStr(i.amounts), rec = amountsStr(i.recipe), byRecipe = i.ids.size > 0, both = byRecipe && i.own.length > 0;
   const single = !both && (byRecipe || i.own.length === 1); // едно количество: сменя се направо на реда
   const loose = [...new Set(i.loose)].filter(l => !sameName(l, i.name));
   const titles = esc([...i.from].join(', '));
   return `<li class="${done ? 'done' : ''}">
-    <label><input type="checkbox" data-k="${esc(i.key)}" ${done ? 'checked' : ''}><span class="nm">${esc(i.name)}</span>
-    ${single ? '' : `<span class="am">${esc(total)}</span>`}</label>${single ? (byRecipe ? recBtn(i, rec) : ownBtn(i.own[0])) : ''}
+    <label><input type="checkbox" data-k="${esc(i.key)}" ${done ? 'checked' : ''}><span class="nm">${esc(i.name)}</span></label>${single ? '' : `<span class="am">${esc(total)}</span>`}${single ? (byRecipe ? recBtn(i, rec) : ownBtn(i.own[0])) : ''}
     <button class="btn btn-small" data-hide="${esc(i.key)}" aria-label="Премахни ${esc(i.name)}">✕</button>
     ${!total && loose.length ? `<div class="from">${esc(loose.slice(0, 2).join('; '))}</div>` : ''}
     ${both ? `<div class="from">за ${titles}: ${recBtn(i, rec)}</div>` : i.from.size > 1 ? `<div class="from">за ${titles}</div>` : ''}
-    ${i.original ? `<div class="from">${amountsStr(i.original) ? `по рецепта: ${esc(amountsStr(i.original))}` : 'без количество в рецептата'} <button class="own-am" data-orig="${esc(i.key)}">↩ Върни</button></div>` : ''}
+    ${i.original ? `<div class="from">${amountsStr(i.original) ? `по рецепта: ${esc(amountsStr(i.original))}` : 'без количество в рецептата'} <button class="op-link" data-orig="${esc(i.key)}">↩︎ Върни</button></div>` : ''}
     ${!single && i.own.length ? `<div class="from">ръчно: ${i.own.map(ownBtn).join(' + ')}</div>` : ''}</li>`;
 }
 
@@ -280,8 +280,8 @@ function viewShopList() {
     <div class="shop-list">
       ${groupByAisle(items).map(([a, its]) => `<section><h3>${esc(a)}</h3><ul>${its.map(i => itemHTML(i, chk[i.key])).join('')}</ul></section>`).join('')}
     </div>
-    ${hidden ? `<button class="op-link" id="unhide">↩ Върни махнатите продукти (${hidden})</button>` : ''}
-    <p class="hint">Еднаквите продукти от рецептите и ръчно добавените са събрани заедно; когато мерните единици са различни (напр. г и с.л.), се показват отделно.</p>`;
+    ${hidden ? `<button class="op-link" id="unhide">↩︎ Върни махнатите продукти (${hidden})</button>` : ''}
+    <p class="hint">Докосни количеството, за да го промениш. Еднаквите продукти от рецептите и ръчно добавените са събрани заедно; когато мерните единици са различни (напр. г и с.л.), се показват отделно.</p>`;
   m.querySelectorAll('.sr').forEach(row => {
     const id = row.dataset.id, inp = row.querySelector('input');
     const set = v => { addToList(id, Math.max(0.25, Math.round(v * 4) / 4)); viewShopList(); };
@@ -471,7 +471,19 @@ function recipeExtras(r) {
 
 /* ---------- офлайн / инсталиране ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+    // инсталираното приложение остава отворено с дни: при връщане в него се проверява за нова версия
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {}));
+  let hadWorker = !!navigator.serviceWorker.controller; // при първо инсталиране няма какво да се обновява
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadWorker) { hadWorker = true; return; }
+    if ($('#newVer')) return;
+    const b = document.createElement('button');
+    b.id = 'newVer'; b.className = 'btn btn-primary'; b.textContent = 'Има нова версия. Обнови';
+    b.onclick = () => location.reload();
+    document.body.appendChild(b);
+  });
 }
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; document.querySelectorAll('.install-btn').forEach(b => b.hidden = false); });
