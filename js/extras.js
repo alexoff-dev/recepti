@@ -34,22 +34,27 @@ function removeFromList(id) {
   S.list = S.list.filter(x => x.id !== id); saveJSON(LIST_KEY, S.list); updateListCount(); }
 function updateListCount() { const el = $('#listCount'); if (el) el.textContent = S.list.length; }
 
-/* продуктите от рецептите, събрани по ключ */
+/* части, които заместват друга („вариант 2“, „Или вместо терияки“): купува се само за основната */
+const ALT_GROUP = /\(вариант(?: [2-9])?\)|^вариант [2-9](?!\d)|^или вместо /i;
+/* „За блата“ → „за блата“, „Крем“ → „крем“ */
+const partName = g => (/^[А-Я][а-я]/.test(g) ? g[0].toLowerCase() + g.slice(1) : g).replace(/\s*\(.*\)$/, '');
+/* продуктите от рецептите, събрани по ключ; parts: за коя част от рецептата е продуктът */
 function recipeItems(list) {
   const items = new Map(), hid = loadJSON(LIST_HID, {});
   for (const { id, f } of list) {
     const r = S.byId.get(id); if (!r) continue;
     const juice = {}, zest = {}; // сокът и кората в една рецепта са от едни и същи плодове
-    for (const g of r.ingredients || []) for (const line of g.items) {
+    for (const g of r.ingredients || []) for (const line of ALT_GROUP.test(g.group || '') ? [] : g.items) {
       if (/^\s*$/.test(line) || line.trim().endsWith(':')) continue;
       for (const p of parseIngredients(line, f || 1)) {
         if (hid[id]?.includes(p.key)) continue;
-        const it = items.get(p.key) || { name: p.name, key: p.key, amounts: {}, loose: [], from: new Set(), ids: new Set(), own: [] };
+        const it = items.get(p.key) || { name: p.name, key: p.key, amounts: {}, loose: [], from: new Set(), parts: new Map(), ids: new Set(), own: [] };
         if (p.name.length < it.name.length) it.name = p.name;
         if (p.part) { const t = p.part === 'кора' ? zest : juice; t[p.key] = (t[p.key] || 0) + p.qty; }
         else if (p.qty > 0) addAmount(it.amounts, p.qty, p.unit);
         else it.loose.push(p.raw);
         it.from.add(r.title); it.ids.add(id);
+        if (g.group) it.parts.set(r.title, (it.parts.get(r.title) || new Set()).add(partName(g.group)));
         items.set(p.key, it);
       }
     }
@@ -244,12 +249,14 @@ function itemHTML(i, done) {
   const total = amountsStr(i.amounts), rec = amountsStr(i.recipe), byRecipe = i.ids.size > 0, both = byRecipe && i.own.length > 0;
   const single = !both && (byRecipe || i.own.length === 1); // едно количество: сменя се направо на реда
   const loose = [...new Set(i.loose)].filter(l => !sameName(l, i.name));
-  const titles = esc([...i.from].join(', '));
+  const partsOf = t => [...(i.parts?.get(t) || [])].join(', ');
+  const titles = esc([...i.from].map(t => t + (partsOf(t) ? ` (${partsOf(t)})` : '')).join(', '));
+  const parts = i.from.size === 1 ? partsOf([...i.from][0]) : '';
   return `<li class="${done ? 'done' : ''}">
     <label><input type="checkbox" data-k="${esc(i.key)}" ${done ? 'checked' : ''}><span class="nm">${esc(i.name)}</span></label>${single ? '' : `<span class="am">${esc(total)}</span>`}${single ? (byRecipe ? recBtn(i, rec) : ownBtn(i.own[0])) : ''}
     <button class="btn btn-small" data-hide="${esc(i.key)}" aria-label="Премахни ${esc(i.name)}">✕</button>
     ${!total && loose.length ? `<div class="from">${esc(loose.slice(0, 2).join('; '))}</div>` : ''}
-    ${both ? `<div class="from">за ${titles}: ${recBtn(i, rec)}</div>` : i.from.size > 1 ? `<div class="from">за ${titles}</div>` : ''}
+    ${both ? `<div class="from">за ${titles}: ${recBtn(i, rec)}</div>` : i.from.size > 1 ? `<div class="from">за ${titles}</div>` : parts ? `<div class="from">${esc(parts)}</div>` : ''}
     ${i.original ? `<div class="from">${amountsStr(i.original) ? `по рецепта: ${esc(amountsStr(i.original))}` : 'без количество в рецептата'} <button class="op-link" data-orig="${esc(i.key)}">↩︎ Върни</button></div>` : ''}
     ${!single && i.own.length ? `<div class="from">ръчно: ${i.own.map(ownBtn).join(' + ')}</div>` : ''}</li>`;
 }

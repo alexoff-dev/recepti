@@ -1,10 +1,11 @@
 name: Хранителни стойности
-# След всяка промяна на рецептите (вкл. добавени/редактирани от приложението) преизчислява
+# След всяка промяна на рецептите (вкл. добавени/редактирани от приложението) отделя продуктите и стъпките
+# по части (tools/clean.py), преизчислява
 # хранителните стойности, ГИ/ГН и пекарските проценти, обновява страниците за споделяне (r/) и ги записва обратно.
 on:
   push:
     branches: [main]
-    paths: ['data/recipes.json', 'tools/nutrition.py', 'tools/share_pages.py', '.github/workflows/nutrition.yml']
+    paths: ['data/recipes.json', 'tools/clean.py', 'tools/nutrition.py', 'tools/share_pages.py', '.github/workflows/nutrition.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python3 tools/metric.py data/recipes.json && python3 tools/nutrition.py data/recipes.json
+      - run: python3 tools/clean.py data/recipes.json && python3 tools/metric.py data/recipes.json && python3 tools/nutrition.py data/recipes.json
       - run: python3 tools/share_pages.py
       - name: Commit if changed
         run: |

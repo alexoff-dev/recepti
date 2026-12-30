@@ -271,7 +271,7 @@ for p, *v in DB:
 UNITS = [  # (regex, грамове или 'tbsp' множител)
     (r'кг\b|килограм', 1000), (r'мг\b', 0.001),
     (r'(г|гр|грама?|g)\b\.?', 1), (r'(л|литра?|l)\b\.?', 1000), (r'(мл|ml)\b\.?|милилитр\w*', 1),
-    (r'(с\.?\s?л(?![а-яА-Я])|супен\w* лъжиц\w*|с\.лъжиц\w*|tbsp)\.?', 'tbsp'), (r'(ч\.?\s?л(?![а-яА-Я])|чаен\w* лъжиц\w*|кафен\w* лъжиц\w*|к\.?\s?л(?![а-яА-Я])|tsp)\.?', 'tsp'),
+    (r'(с\.?\s?л(?![а-яА-Я])|супен\w* лъжи(?:ц|чк)\w*|с\.лъжиц\w*|tbsp)\.?', 'tbsp'), (r'(ч\.?\s?л(?![а-яА-Я])|чаен\w* лъжи(?:ц|чк)\w*|кафен\w* лъжи(?:ц|чк)\w*|к\.?\s?л(?![а-яА-Я])|tsp)\.?', 'tsp'),
     (r'кафен\w* чаш\w*', 'kcup'), (r'шеп\w*', 30), (r'кофичк\w*', 400),
     (r'((чаен|водн)\w* чаш\w*|ч\.?\s?ч|чаш\w*|cup)\.?', 'cup'), (r'(бр|броя?|скилидк\w*|глав\w*|щипк\w*|щ\.|стрък\w*|филия|филии|пакетче|пакет|кен\w*|консерв\w*)\.?', 'pc'),
 ]
@@ -381,6 +381,10 @@ MANUAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manual', 'nut
 MANUAL = json.load(open(MANUAL, encoding='utf-8')) if os.path.exists(MANUAL) else {}
 
 
+# групи, които заместват друга („вариант 2“, „Или вместо терияки“): не се събират с основната
+ALT = re.compile(r'\(вариант(?: [2-9])?\)|^вариант [2-9]\b|^или вместо ', re.I)
+
+
 def fingerprint(recipe):
     text = '\n'.join(i for g in recipe.get('ingredients', []) for i in g['items'])
     return hashlib.sha1(text.encode()).hexdigest()[:10]
@@ -396,6 +400,7 @@ def compute(recipe):
     gi_sum = avail = 0
     known_w, n_items, n_known, unknown = 0, 0, 0, []
     for g in recipe.get('ingredients', []):
+        if ALT.search(g.get('group') or ''): continue
         for line in g['items']:
             if not re.search(r'[а-яА-Я]{3}', line) or re.search(r'\s:\s|top of form|bottom of form|^\W*(грама?|лв\.?|г|мл|бр|порции|размер на порцията|подготовка|принтирай)\b', line.lower()): continue
             if len(line) > 120 or line.rstrip().endswith(':') or re.search(r'ккал|kcal|хранителн|нетни|минути|време за|рецепта|categories|загряв|смесват|grams?$', line.lower()): continue
@@ -445,6 +450,8 @@ def bakers(recipe):
     gs, fs, n, known, flour = [], [], 0, 0, 0
     for g in recipe.get('ingredients', []):
         row_g, row_f = [], []
+        if ALT.search(g.get('group') or ''):
+            gs.append([None] * len(g['items'])); fs.append([0] * len(g['items'])); continue
         for line in g['items']:
             m = re.match(r'^\s*(?:около\s+)?(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?\s*(кг|г|гр|g|мл|ml|л)\b\.?', line.lower().replace('⁄', '/'))
             if m:
