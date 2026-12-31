@@ -333,14 +333,14 @@ function scaleLine(line, f) {
   });
   return out.replace(MASS_RX, (all, pre, n, sp, unit) => pre + fmtNum(parseNum(n) * f, true) + sp + unit);
 }
-function ingredientsHTML(r, f = 1, pct = false) {
+function ingredientsHTML(r, f = 1, pct = false, to = null) {
   const bp = r.bp;
   return (r.ingredients || []).map((g, gi) => `${g.group ? `<h4>${esc(g.group)}</h4>` : ''}<ul>${g.items.map((i, ii) => {
-    const p = productFor(i);
-    const w = bp?.g?.[gi]?.[ii], isF = bp?.f?.[gi]?.[ii];
+    const sw = to && swapLine(i, to, f), line = sw ? sw.text : scaleLine(i, f), p = productFor(line);
+    const w = bp?.g?.[gi]?.[ii] * (sw?.main ? swapFactor(to) : 1), isF = bp?.f?.[gi]?.[ii];
     const pc = pct && bp && w ? `<span class="bp ${isF ? 'bp-f' : ''}">${String(Math.round(w / bp.flour * 1000) / 10).replace('.', ',')}%</span>` : '';
-    const txt = esc(scaleLine(i, f)).replace(/\s?\(≈[^)]*\)/g, m => `<span class="gw">${m}</span>`);
-    return `<li>${pc}${txt}${p ? ` <a class="shop" href="#/shops/${enc(p.name)}" title="Къде да купя: ${esc(p.name)}">🛒</a>` : ''}</li>`;
+    const txt = esc(line).replace(/\s?\(≈[^)]*\)/g, m => `<span class="gw">${m}</span>`);
+    return `<li>${pc}${txt}${sw ? ` <small class="swapped">вместо ${esc(scaleLine(i, f))}</small>` : ''}${p ? ` <a class="shop" href="#/shops/${enc(p.name)}" title="Къде да купя: ${esc(p.name)}">🛒</a>` : ''}</li>`;
   }).join('')}</ul>`).join('');
 }
 function scalerHTML(r) {
@@ -363,10 +363,15 @@ function bindScaler(r) {
     f = Math.max(0.05, f); cur = f; S.curF = f;
     if (from !== 'f') fI.value = Math.round(f * 100) / 100;
     if (flI && from !== 'fl') flI.value = Math.round(r.bp.flour * f);
-    ing.innerHTML = ingredientsHTML(r, f, pI?.checked);
+    ing.innerHTML = ingredientsHTML(r, f, pI?.checked, S.swap);
     $('#scNote').textContent = (f === 1 ? '' : `Количествата са умножени по ${String(Math.round(f * 100) / 100).replace('.', ',')}. Времената за печене може да се променят при друг размер на формата. `) +
       (pI?.checked ? `Пекарски проценти: цялото брашно (тъмните) е 100% = ${Math.round(r.bp.flour * f)} г, всяка съставка е процент от него.` : '');
   };
+  bindSwap(r, () => {
+    apply(cur, 'swap');
+    $('#stepList').innerHTML = groupsHTML(swapSteps(r.steps, S.swap), true) || '<p class="muted">—</p>';
+    $('#nutBox').innerHTML = nutritionHTML(swapNutrition(r, S.swap));
+  });
   box.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
     const steps = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
     const nx = b.dataset.sc === '+' ? steps.find(x => x > cur + 1e-9) || cur + 1 : [...steps].reverse().find(x => x < cur - 1e-9) || cur / 2;
@@ -385,10 +390,10 @@ function bindScaler(r) {
 function recipeBody(r, main = false) {
   return `<div class="cols">
       <section class="ing"><h3>Продукти${r.servings ? ` <span class="muted">(${esc(r.servings)})</span>` : ''}</h3>
-        ${main && r.ingredients?.length ? scalerHTML(r) : ''}
+        ${main && r.ingredients?.length ? scalerHTML(r) + swapHTML(r) : ''}
         <div id="${main ? 'ingList' : ''}">${(main ? ingredientsHTML(r) : groupsHTML(r.ingredients)) || '<p class="muted">—</p>'}</div>
         ${main ? '<p class="hint" id="scNote"></p>' : ''}</section>
-      <section class="steps"><h3>Приготвяне</h3>${groupsHTML(r.steps, true) || '<p class="muted">—</p>'}</section>
+      <section class="steps"><h3>Приготвяне</h3><div${main ? ' id="stepList"' : ''}>${groupsHTML(r.steps, true) || '<p class="muted">—</p>'}</div></section>
     </div>
     ${r.notes ? `<div class="notes"><strong>Бележки и съвети.</strong> ${esc(r.notes).replace(/\n/g, '<br>')}</div>` : ''}`;
 }
@@ -412,7 +417,7 @@ function viewRecipe(id) {
     ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((s, i) => `<img src="${esc(src(s))}" data-i="${i}" class="${i ? '' : 'on'}" loading="lazy" alt="">`).join('')}</div>` : ''}
     ${r.intro ? `<p>${esc(r.intro)}</p>` : ''}
     ${recipeBody(r, true)}
-    ${nutritionHTML(r.nutrition)}
+    <div id="nutBox">${nutritionHTML(r.nutrition)}</div>
     ${ninjaHTML(r.ninja)}
     ${r.variants?.length ? `<div class="variants"><h3>Други варианти (${r.variants.length})</h3>
       ${r.variants.map(v => `<details><summary>${esc(v.title || r.title)}${v.source ? ` <span class="muted">· ${esc(v.source)}</span>` : ''}</summary>
@@ -422,7 +427,7 @@ function viewRecipe(id) {
   </article>
   ${similarHTML(r)}`;
   bindBookButtons($('.similar') || document.createElement('div'));
-  S.curF = 1;
+  S.curF = 1; S.swap = null;
   bindScaler(r);
   if (typeof recipeExtras === 'function') recipeExtras(r);
   $('#bk').onclick = () => { toggleBook(r.id); viewRecipe(id); };

@@ -12,14 +12,19 @@ const LIST_FOLD = 'recepti.list.fold'; // {група: true} сгънати гр
 S.list = loadJSON(LIST_KEY, []);
 
 function inList(id) { return S.list.some(x => x.id === id); }
-function addToList(id, f = 1) {
+/* sw: избраният подсладител ('x' или 'e', js/sweetener.js); без него остава предишният избор */
+function addToList(id, f = 1, sw) {
   const e = S.list.find(x => x.id === id);
-  if (e) { if (e.f !== f) dropQty(o => o.ids.includes(id)); e.f = f; }
+  if (e) {
+    if (sw === undefined) sw = e.sw || null;
+    if (e.f !== f || (e.sw || null) !== sw) dropQty(o => o.ids.includes(id));
+    e.f = f; e.sw = sw;
+  }
   else { // продукт, който вече е отметнат като взет, пак трябва да се купи за новата рецепта
     const chk = loadJSON(LIST_CHK, {});
-    for (const it of recipeItems([{ id, f }])) delete chk[it.key];
+    for (const it of recipeItems([{ id, f, sw }])) delete chk[it.key];
     saveJSON(LIST_CHK, chk);
-    S.list.push({ id, f });
+    S.list.push({ id, f, sw });
   }
   saveJSON(LIST_KEY, S.list); updateListCount();
 }
@@ -42,12 +47,12 @@ const partName = g => (/^[А-Я][а-я]/.test(g) ? g[0].toLowerCase() + g.slice(
 /* продуктите от рецептите, събрани по ключ; parts: за коя част от рецептата е продуктът */
 function recipeItems(list) {
   const items = new Map(), hid = loadJSON(LIST_HID, {});
-  for (const { id, f } of list) {
+  for (const { id, f, sw } of list) {
     const r = S.byId.get(id); if (!r) continue;
     const juice = {}, zest = {}; // сокът и кората в една рецепта са от едни и същи плодове
     for (const g of r.ingredients || []) for (const line of ALT_GROUP.test(g.group || '') ? [] : g.items) {
       if (/^\s*$/.test(line) || line.trim().endsWith(':')) continue;
-      for (const p of parseIngredients(line, f || 1)) {
+      for (const p of parseIngredients((sw && swapLine(line, sw)?.text) || line, f || 1)) {
         if (hid[id]?.includes(p.key)) continue;
         const it = items.get(p.key) || { name: p.name, key: p.key, amounts: {}, loose: [], from: new Set(), parts: new Map(), ids: new Set(), own: [] };
         if (p.name.length < it.name.length) it.name = p.name;
@@ -306,8 +311,8 @@ function viewShopList() {
   const m = $('#main');
   m.innerHTML = `<div class="list-head"><h1>Пазарски списък</h1><span class="muted">${items.length} ${items.length === 1 ? 'продукт' : 'продукта'}${done ? ` · ${done} взети` : ''}</span></div>
     ${S.list.length ? '' : '<p class="muted">Добави рецепти с бутона „🛒 В списъка“ в рецептата. Количествата се смятат по избрания брой порции.</p>'}
-    ${S.list.length ? `<div class="panel shop-recipes">${S.list.map(({ id, f }) => { const r = S.byId.get(id); return r ? `<div class="sr" data-id="${esc(id)}">
-      <a href="#/r/${enc(id)}">${esc(r.title)}</a>
+    ${S.list.length ? `<div class="panel shop-recipes">${S.list.map(({ id, f, sw }) => { const r = S.byId.get(id); return r ? `<div class="sr" data-id="${esc(id)}">
+      <a href="#/r/${enc(id)}">${esc(r.title)}${sw ? ` <small class="swapped">с ${SWEET[sw].name}</small>` : ''}</a>
       <span class="sr-f"><button class="btn btn-small" data-d="-">−</button><input type="number" min="0.25" step="0.25" value="${f}" inputmode="decimal" aria-label="Множител">×<button class="btn btn-small" data-d="+">+</button></span>
       <button class="btn btn-small btn-danger" data-rm aria-label="Премахни">✕</button></div>` : ''; }).join('')}</div>` : ''}
     <form id="ownForm" class="own-add"><input id="ownIn" placeholder="Търси или добави продукт" aria-label="Продукт" autocomplete="off" enterkeyhint="next">
@@ -460,13 +465,13 @@ function cookSteps(r) {
 function openCook(r) {
   const steps = cookSteps(r);
   if (!steps.length) { toast('Рецептата няма стъпки'); return; }
-  cookState = { r, steps, i: 0, f: S.curF || 1 };
+  cookState = { r, steps, i: 0, f: S.curF || 1, sw: S.swap };
   let ov = $('#cook');
   if (!ov) { ov = document.createElement('div'); ov.id = 'cook'; document.body.appendChild(ov); }
   ov.innerHTML = `<div class="cook-top"><button class="btn btn-small" id="ckClose">✕ Изход</button><span class="cook-title">${esc(r.title)}</span>
       <button class="btn btn-small" id="ckIng">Продукти</button></div>
     <div id="cookTimers" class="cook-timers" hidden></div>
-    <div class="cook-ing" id="ckIngBox" hidden><h3>Продукти${cookState.f !== 1 ? ` <span class="muted">(×${String(cookState.f).replace('.', ',')})</span>` : ''}</h3>${ingredientsHTML(r, cookState.f)}</div>
+    <div class="cook-ing" id="ckIngBox" hidden><h3>Продукти${cookState.f !== 1 ? ` <span class="muted">(×${String(cookState.f).replace('.', ',')})</span>` : ''}</h3>${ingredientsHTML(r, cookState.f, false, cookState.sw)}</div>
     <div class="cook-body"><div class="cook-n" id="ckN"></div><div class="cook-g" id="ckG"></div><div class="cook-step" id="ckStep"></div></div>
     <div class="cook-nav"><button class="btn" id="ckPrev">← Назад</button><div class="cook-dots" id="ckDots"></div><button class="btn btn-primary" id="ckNext">Напред →</button></div>`;
   ov.hidden = false; document.body.classList.add('cooking');
@@ -474,7 +479,7 @@ function openCook(r) {
     const { i } = cookState, s = steps[i];
     $('#ckN').textContent = `Стъпка ${i + 1} от ${steps.length}`;
     $('#ckG').textContent = s.group || '';
-    $('#ckStep').innerHTML = stepWithTimers(s.text);
+    $('#ckStep').innerHTML = stepWithTimers(swapStep(s.text, cookState.sw));
     $('#ckPrev').disabled = i === 0;
     $('#ckNext').textContent = i === steps.length - 1 ? 'Готово ✓' : 'Напред →';
     $('#ckDots').innerHTML = steps.length <= 24 ? steps.map((_, k) => `<span class="${k === i ? 'on' : k < i ? 'past' : ''}"></span>`).join('') : '';
@@ -508,8 +513,9 @@ function recipeExtras(r) {
   const b2 = document.createElement('button'); b2.id = 'listBtn';
   const lbl = () => { b2.className = 'btn' + (inList(r.id) ? ' btn-primary' : ''); b2.textContent = inList(r.id) ? '✓ В списъка' : '🛒 В списъка'; };
   b2.onclick = () => {
-    if (inList(r.id) && (S.list.find(x => x.id === r.id).f === (S.curF || 1))) { removeFromList(r.id); toast('Премахната от пазарския списък'); }
-    else { addToList(r.id, S.curF || 1); toast((S.curF || 1) !== 1 ? `Добавена в списъка (×${String(S.curF).replace('.', ',')})` : 'Добавена в пазарския списък'); }
+    const e = S.list.find(x => x.id === r.id), sw = S.swap || null;
+    if (e && e.f === (S.curF || 1) && (e.sw || null) === sw) { removeFromList(r.id); toast('Премахната от пазарския списък'); }
+    else { addToList(r.id, S.curF || 1, sw); toast((S.curF || 1) !== 1 ? `Добавена в списъка (×${String(S.curF).replace('.', ',')})` : 'Добавена в пазарския списък'); }
     lbl();
   };
   lbl(); act.prepend(b2); act.prepend(b1);
