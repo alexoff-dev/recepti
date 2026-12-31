@@ -128,7 +128,24 @@ async function init() {
     else render();
   });
   $('#menuBtn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-  window.addEventListener('hashchange', () => { $('#sidebar').classList.remove('open'); render(); window.scrollTo(0, 0); });
+  // Повторно докосване на вече избраното в менюто: адресът не се сменя, затова тук само се затваря менюто.
+  $('#sidebar').addEventListener('click', (e) => {
+    const a = e.target.closest('a.cat');
+    if (a && a.hash === location.hash) $('#sidebar').classList.remove('open');
+  });
+  window.addEventListener('hashchange', () => {
+    const sb = $('#sidebar');
+    render();
+    // Категория с подкатегории: отвореното меню остава, за да се избере подкатегория.
+    const subs = /^#\/c\/[^/]+$/.test(location.hash) && sb.querySelector('.subcats');
+    if (!subs) sb.classList.remove('open');
+    else if (sb.classList.contains('open')) {
+      // предишната категория се е сгънала и редовете са се изместили
+      const box = sb.getBoundingClientRect(), top = subs.previousElementSibling.getBoundingClientRect().top;
+      if (top < box.top || subs.getBoundingClientRect().bottom > box.bottom) sb.scrollTop += top - box.top - 8;
+    }
+    window.scrollTo(0, 0);
+  });
   render();
 }
 

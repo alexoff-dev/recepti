@@ -1,6 +1,6 @@
 /* Офлайн работа: приложението и данните се зареждат от мрежата, когато има връзка,
    а без интернет — от кеша. Снимките се кешират при първо отваряне. */
-const VER = 'v16';
+const VER = 'v17';
 const CORE = `core-${VER}`, IMG = `img-${VER}`, IMG_MAX = 600;
 const PRECACHE = ['./', 'index.html', 'css/app.css', 'js/sweetener.js', 'js/app.js', 'js/products.js', 'js/extras.js', 'js/github.js', 'manifest.webmanifest',
   'data/recipes.json', 'data/gi.json', 'data/products.json', 'data/config.json', 'images/icon-192.png'];
