@@ -186,6 +186,9 @@ a.shop{text-decoration:none;font-size:.9em}
 .scaler .sc-fl input{width:5em}
 .scaler .btn-small{padding:.2em .6em}
 .scaler label{display:inline-flex;align-items:center;gap:4px}
+.swap{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.swap .hint{flex-basis:100%;margin:2px 0 0;font-size:.85em;color:var(--muted)}
+.swapped{color:var(--muted);white-space:normal}
 .bp{display:inline-block;min-width:3.4em;margin-right:6px;padding:0 5px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-size:.8em;font-weight:600;text-align:right}
 .bp.bp-f{background:var(--accent);color:#fff}
 
